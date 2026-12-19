@@ -1,0 +1,93 @@
+package archive
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"reflect"
+
+	"github.com/jackc/pgx/v5"
+)
+
+// Restore parent rows before dependents. Sessions and transient garbage are excluded.
+var tables = []string{"users", "settings", "policies", "series", "versions", "runs", "outbox", "alerts", "snapshots", "audit"}
+
+func readTables(ctx context.Context, tx pgx.Tx) (snapshot, error) {
+	if _, err := tx.Exec(ctx, "SET LOCAL TIME ZONE 'UTC'"); err != nil {
+		return nil, err
+	}
+	state := make(snapshot)
+	for _, table := range tables {
+		rows, err := tx.Query(ctx, "SELECT id::text, to_jsonb(t) FROM "+pgx.Identifier{table}.Sanitize()+" t")
+		if err != nil {
+			return nil, err
+		}
+		var id string
+		var raw json.RawMessage
+		if _, err := pgx.ForEachRow(rows, []any{&id, &raw}, func() error {
+			row, err := json.Marshal(raw)
+			if err == nil {
+				state.put(table, id, row)
+			}
+			return err
+		}); err != nil {
+			return nil, fmt.Errorf("прочитать таблицу %s: %w", table, err)
+		}
+	}
+	return state, nil
+}
+
+func restoreTables(ctx context.Context, tx pgx.Tx, state snapshot) (map[string]int64, error) {
+	if _, err := tx.Exec(ctx, "DELETE FROM settings; DELETE FROM policies"); err != nil {
+		return nil, err
+	}
+	for _, table := range tables {
+		if len(state[table]) == 0 {
+			continue
+		}
+		rows := make([]json.RawMessage, 0, len(state[table]))
+		for _, row := range state[table] {
+			rows = append(rows, row)
+		}
+		payload, err := json.Marshal(rows)
+		if err != nil {
+			return nil, err
+		}
+		name := pgx.Identifier{table}.Sanitize()
+		if _, err := tx.Exec(ctx, "INSERT INTO "+name+" SELECT * FROM jsonb_populate_recordset(NULL::"+name+", $1::jsonb)", payload); err != nil {
+			return nil, fmt.Errorf("восстановить таблицу %s: %w", table, err)
+		}
+	}
+	reloaded, err := readTables(ctx, tx)
+	if err != nil {
+		return nil, err
+	}
+	counts := make(map[string]int64, len(tables))
+	for _, table := range tables {
+		if !reflect.DeepEqual(reloaded[table], state[table]) {
+			return nil, fmt.Errorf("содержимое восстановленной таблицы %s отличается от снимка", table)
+		}
+		counts[table] = int64(len(reloaded[table]))
+	}
+	return counts, nil
+}
+
+type versionSource struct {
+	ID     string `json:"id"`
+	Format string `json:"format"`
+	SHA256 string `json:"sha256"`
+	Bytes  int64  `json:"bytes"`
+}
+
+func sourceVersion(row json.RawMessage) (versionSource, error) {
+	var v versionSource
+	err := json.Unmarshal(row, &v)
+	return v, err
+}
+
+func (v versionSource) verify(data []byte) error {
+	if v.Bytes != int64(len(data)) || v.SHA256 != digest(data) {
+		return fmt.Errorf("исходник версии %s не совпадает с размером или контрольной суммой в каталоге", v.ID)
+	}
+	return nil
+}
