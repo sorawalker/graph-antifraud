@@ -1,8 +1,9 @@
-import { useState, type FormEvent } from 'react'
+import { useId, useState, type FormEvent } from 'react'
 import { Play } from 'lucide-react'
 import { startRun, useListVersions } from '@/shared/api'
 import { num } from '@/shared/lib'
 import { Empty, Loading, Modal, Notice, notify } from '@/shared/ui'
+import './start-analysis.css'
 
 export function StartAnalysis({
   version,
@@ -14,6 +15,7 @@ export function StartAnalysis({
   onClose: () => void
 }) {
   const { data, error, refetch } = useListVersions()
+  const fieldId = useId()
   const eligible = data?.filter((v) => !v.archived_at && v.quality.valid > 0) ?? []
   const [selected, select] = useState(version)
   const [busy, setBusy] = useState(false)
@@ -45,7 +47,7 @@ export function StartAnalysis({
       {error ? (
         <Notice error={error} retry={() => refetch()} />
       ) : !data ? (
-        <Loading />
+        <Loading>Загружаем версии наборов…</Loading>
       ) : !eligible.length ? (
         <Empty title="Нет доступных наборов">
           <p>Для запуска нужен набор вне архива хотя бы с одним корректным переводом.</p>
@@ -55,9 +57,15 @@ export function StartAnalysis({
         </Empty>
       ) : (
         <form onSubmit={submit} className="stack">
-          <label>
-            Набор данных
-            <select value={source?.id || ''} onChange={(e) => select(e.target.value)} required>
+          <div className="analysis-field">
+            <label htmlFor={fieldId + '-source'}>Набор данных</label>
+            <select
+              id={fieldId + '-source'}
+              aria-describedby={source ? fieldId + '-source-help' : undefined}
+              value={source?.id || ''}
+              onChange={(e) => select(e.target.value)}
+              required
+            >
               {!source && <option value="">Выберите доступную версию</option>}
               {eligible.map((v) => (
                 <option key={v.id} value={v.id}>
@@ -66,33 +74,66 @@ export function StartAnalysis({
               ))}
             </select>
             {source && (
-              <small className="muted">
-                Пройдут анализ {num(source.quality.valid)} из {num(source.quality.total)} операций
+              <small className="muted" id={fieldId + '-source-help'}>
+                Для анализа доступны {num(source.quality.valid)} из {num(source.quality.total)} операций.
               </small>
             )}
-          </label>
-          <label>
-            Временное окно, мин
-            <input name="window" type="number" defaultValue={60} min={1} max={1440} required />
-            <small className="muted">Интервал между первым и последним переводом схемы.</small>
-          </label>
-          <label>
-            Отклонение сумм при транзите, %
-            <input name="tolerance" type="number" defaultValue={5} min={0} max={50} required />
-            <small className="muted">Максимальная разница соседних сумм относительно предыдущей.</small>
-          </label>
-          <label>
-            Минимум клиентов с общим признаком
-            <input name="clients" type="number" defaultValue={3} min={3} max={20} required />
-            <small className="muted">Общее устройство либо общий IP и счёт получателя.</small>
-          </label>
+          </div>
+          <div className="analysis-field">
+            <label htmlFor={fieldId + '-window'}>Временное окно, мин</label>
+            <input
+              id={fieldId + '-window'}
+              aria-describedby={fieldId + '-window-help'}
+              name="window"
+              type="number"
+              defaultValue={60}
+              min={1}
+              max={1440}
+              required
+            />
+            <small className="muted" id={fieldId + '-window-help'}>
+              До 1440 минут между первым и последним переводом схемы.
+            </small>
+          </div>
+          <div className="analysis-field">
+            <label htmlFor={fieldId + '-tolerance'}>Отклонение сумм при транзите, %</label>
+            <input
+              id={fieldId + '-tolerance'}
+              aria-describedby={fieldId + '-tolerance-help'}
+              name="tolerance"
+              type="number"
+              defaultValue={5}
+              min={0}
+              max={50}
+              required
+            />
+            <small className="muted" id={fieldId + '-tolerance-help'}>
+              Допуск от 0 до 50 % относительно суммы предыдущего перевода.
+            </small>
+          </div>
+          <div className="analysis-field">
+            <label htmlFor={fieldId + '-clients'}>Минимум клиентов с общим признаком</label>
+            <input
+              id={fieldId + '-clients'}
+              aria-describedby={fieldId + '-clients-help'}
+              name="clients"
+              type="number"
+              defaultValue={3}
+              min={3}
+              max={20}
+              required
+            />
+            <small className="muted" id={fieldId + '-clients-help'}>
+              От 3 до 20 клиентов с общим устройством либо общими IP и счётом получателя.
+            </small>
+          </div>
           <Notice error={problem} />
           <div className="actions">
             <button type="button" disabled={busy} onClick={onClose}>
               Отмена
             </button>
             <button className="primary" disabled={!source || busy}>
-              <Play size={16} />
+              <Play size={16} aria-hidden="true" />
               Запустить анализ
             </button>
           </div>

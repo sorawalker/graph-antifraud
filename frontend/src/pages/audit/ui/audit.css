@@ -1,12 +1,28 @@
-.audit-detail {
-  white-space: pre-line;
+.audit-table td {
+  vertical-align: top;
 }
 
-.audit-time {
-  white-space: nowrap;
+.audit-table td:first-child {
+  overflow-wrap: normal;
+}
+
+.audit-action {
+  font-weight: 650;
+  overflow-wrap: normal;
+}
+
+.audit-detail {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.audit-toolbar {
+  align-items: flex-end;
+  gap: var(--space-3);
 }
 
 .audit-search {
   flex: 1;
-  max-width: 420px;
+  min-width: min(100%, 16rem);
+  max-width: 26rem;
 }

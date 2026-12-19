@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { roles } from '@/entities/user'
 import { changeRole, useListUsers, type Role, type User } from '@/shared/api'
 import { Empty, Loading, Notice, notify } from '@/shared/ui'
+import './users.css'
 
 export function UsersPage({ user, refreshUser }: { user: User; refreshUser: () => void }) {
   const { data, error, isPending, isFetching, refetch } = useListUsers()
@@ -29,7 +30,7 @@ export function UsersPage({ user, refreshUser }: { user: User; refreshUser: () =
     <div className="stack wrap-anywhere">
       <Notice error={error} retry={() => void refetch()} />
       <Notice error={saveError} />
-      {isPending && <Loading />}
+      {isPending && <Loading>Загружаем учётные записи…</Loading>}
       {data?.length === 0 && <Empty title="Пользователей пока нет" />}
       {!!data?.length && (
         <section className="panel" aria-label="Учётные записи">
@@ -41,49 +42,62 @@ export function UsersPage({ user, refreshUser }: { user: User; refreshUser: () =
             </p>
           </div>
           <div className="table-scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th scope="col">Логин</th>
-                  <th scope="col">Текущая роль</th>
-                  <th scope="col">Назначение роли</th>
+            <table className="records" role="table" aria-label="Учётные записи">
+              <thead role="rowgroup">
+                <tr role="row">
+                  <th scope="col" role="columnheader">
+                    Логин
+                  </th>
+                  <th scope="col" role="columnheader">
+                    Текущая роль
+                  </th>
+                  <th scope="col" role="columnheader">
+                    Назначение роли
+                  </th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody role="rowgroup">
                 {data.map((account) => {
                   const role = drafts[account.id] ?? account.role
                   const isLastAdmin = account.role === 'admin' && adminCount === 1
                   return (
-                    <tr key={account.id}>
-                      <th scope="row">
+                    <tr key={account.id} role="row">
+                      <th role="rowheader" scope="row" className="users-login">
                         {account.login}{' '}
                         {account.id === user.id && <span className="muted small">Вы</span>}
                       </th>
-                      <td>
+                      <td role="cell" data-label="Текущая роль">
                         <span className={`tag${account.role === 'admin' ? ' blue' : ''}`}>
                           {roles[account.role]}
                         </span>
                       </td>
-                      <td>
+                      <td
+                        role="cell"
+                        className="record-wide"
+                        data-label={isLastAdmin ? 'Назначение роли' : undefined}
+                      >
                         {isLastAdmin ? (
                           <span className="muted small">Последний администратор</span>
                         ) : (
-                          <div className="row">
-                            <select
-                              aria-label={`Новая роль для ${account.login}`}
-                              value={role}
-                              disabled={!!pending || isFetching}
-                              onChange={(event) => {
-                                const nextRole = event.currentTarget.value as Role
-                                setDrafts((value) => ({ ...value, [account.id]: nextRole }))
-                              }}
-                            >
-                              {Object.entries(roles).map(([id, label]) => (
-                                <option key={id} value={id}>
-                                  {label}
-                                </option>
-                              ))}
-                            </select>
+                          <div className="users-role-form">
+                            <label>
+                              Новая роль
+                              <select
+                                aria-label={`Новая роль для ${account.login}`}
+                                value={role}
+                                disabled={!!pending || isFetching}
+                                onChange={(event) => {
+                                  const nextRole = event.currentTarget.value as Role
+                                  setDrafts((value) => ({ ...value, [account.id]: nextRole }))
+                                }}
+                              >
+                                {Object.entries(roles).map(([id, label]) => (
+                                  <option key={id} value={id}>
+                                    {label}
+                                  </option>
+                                ))}
+                              </select>
+                            </label>
                             <button
                               type="button"
                               className="compact"

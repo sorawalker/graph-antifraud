@@ -93,7 +93,7 @@ export function BackupsPage() {
       </form>
       <Notice error={error} retry={() => void refetch()} />
       <Notice error={actionError} />
-      {isPending && <Loading />}
+      {isPending && <Loading>Загружаем список резервных копий…</Loading>}
       {pending === 'restore' && (
         <p className="panel pad" role="status">
           Восстанавливаем копию во временной среде…
@@ -111,22 +111,30 @@ export function BackupsPage() {
           </div>
           {data.length ? (
             <div className="table-scroll">
-              <table>
-                <thead>
-                  <tr>
-                    <th scope="col">Копия</th>
-                    <th scope="col">Размер</th>
-                    <th scope="col">Целостность</th>
-                    <th scope="col">Восстановление</th>
+              <table className="records" role="table" aria-label="Резервные копии">
+                <thead role="rowgroup">
+                  <tr role="row">
+                    <th scope="col" role="columnheader">
+                      Копия
+                    </th>
+                    <th scope="col" role="columnheader">
+                      Размер
+                    </th>
+                    <th scope="col" role="columnheader">
+                      Целостность
+                    </th>
+                    <th scope="col" role="columnheader">
+                      Восстановление
+                    </th>
                   </tr>
                 </thead>
-                <tbody>
+                <tbody role="rowgroup">
                   {data.map((backup) => {
                     const damaged = 'error' in backup
                     const manifest = 'kind' in backup && backup.kind ? backup : undefined
                     return (
-                      <tr key={backup.id}>
-                        <th scope="row">
+                      <tr key={backup.id} role="row">
+                        <th scope="row" role="rowheader" className="record-wide backups-identity">
                           {manifest && (
                             <div>
                               {backupKinds[manifest.kind]}{' '}
@@ -138,8 +146,10 @@ export function BackupsPage() {
                             <div className="muted small">Предыдущая копия {manifest.parent}</div>
                           )}
                         </th>
-                        <td>{manifest ? bytes(manifest.bytes) : '—'}</td>
-                        <td>
+                        <td role="cell" data-label="Размер">
+                          {manifest ? bytes(manifest.bytes) : 'Нет данных'}
+                        </td>
+                        <td role="cell" data-label="Целостность">
                           <span className={`tag ${damaged ? 'bad' : 'good'}`}>
                             {damaged ? 'Нарушена' : 'Подтверждена'}
                           </span>
@@ -157,8 +167,10 @@ export function BackupsPage() {
                             </details>
                           )}
                         </td>
-                        <td>
-                          {!damaged && (
+                        <td role="cell" className="record-wide" data-label="Восстановление">
+                          {damaged ? (
+                            <span className="muted small">Недоступно</span>
+                          ) : (
                             <button
                               className="compact"
                               type="button"

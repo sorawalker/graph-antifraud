@@ -9,13 +9,13 @@ import { Empty, Loading, Notice } from '@/shared/ui'
 import './runs.css'
 
 function duration(start: string, end: string | null) {
-  if (!end) return '—'
+  if (!end) return 'Нет данных'
   return num((Date.parse(end) - Date.parse(start)) / 1000, 3) + ' с'
 }
 function Execution({ run: r }: { run: Run }) {
   return (
-    <tr>
-      <td>
+    <tr role="row">
+      <td role="cell" className="record-wide" data-label="Набор и инициатор">
         <a href={'#/catalog/' + r.version_id}>
           {r.name} · v{r.revision}
         </a>
@@ -23,17 +23,17 @@ function Execution({ run: r }: { run: Run }) {
           {date(r.created_at)} · {r.user}
         </small>
       </td>
-      <td>
+      <td role="cell" data-label="Статус">
         <RunStatus status={r.status} />
         {r.error && <small className="run-error">{r.error}</small>}
       </td>
-      <td>
+      <td role="cell" data-label="Окно, допуск, клиенты">
         {r.params.window_minutes} мин · {r.params.tolerance_percent} % · от {r.params.min_clients} чел.
         <small>Правила {r.rule_version}</small>
       </td>
-      <td>
+      <td role="cell" data-label="Время задания">
         {duration(r.created_at, r.finished_at)}
-        <small>Ожидание {duration(r.created_at, r.started_at)}</small>
+        <small>Ожидание · {duration(r.created_at, r.started_at)}</small>
         {r.timings && (
           <details>
             <summary>По правилам</summary>
@@ -45,13 +45,13 @@ function Execution({ run: r }: { run: Run }) {
           </details>
         )}
       </td>
-      <td>
+      <td role="cell" data-label="Результат">
         {r.status === 'done' ? (
-          <a className="nowrap" href={'#/signals?run=' + r.id}>
-            {signalCount(r.alert_count)} <ArrowUpRight size={15} />
+          <a href={'#/signals?run=' + r.id}>
+            {signalCount(r.alert_count)} <ArrowUpRight size={15} aria-hidden="true" />
           </a>
         ) : (
-          '—'
+          'Нет результата'
         )}
       </td>
     </tr>
@@ -81,25 +81,23 @@ export default function Runs({
   const visible = data?.filter((r) => !filter || r.status === filter)
   return (
     <section className="panel">
-      <div className="spread pad">
+      <div className="spread pad run-toolbar">
         <div>
           <h2>История запусков</h2>
           <p className="hint">Активные задания обновляются автоматически.</p>
         </div>
-        <div className="row">
-          <select
-            className="auto"
-            aria-label="Статус запуска"
-            value={filter}
-            onChange={(e) => setFilter(e.target.value)}
-          >
-            <option value="">Все статусы</option>
-            {Object.entries(runStatusLabels).map(([v, n]) => (
-              <option key={v} value={v}>
-                {n}
-              </option>
-            ))}
-          </select>
+        <div className="row run-controls">
+          <label>
+            Статус запуска
+            <select value={filter} onChange={(e) => setFilter(e.target.value)}>
+              <option value="">Все статусы</option>
+              {Object.entries(runStatusLabels).map(([v, n]) => (
+                <option key={v} value={v}>
+                  {n}
+                </option>
+              ))}
+            </select>
+          </label>
           <button
             className="icon-only"
             title="Обновить список"
@@ -107,7 +105,7 @@ export default function Runs({
             onClick={() => refetch()}
             disabled={isFetching}
           >
-            <RefreshCw size={17} />
+            <RefreshCw size={17} aria-hidden="true" />
           </button>
           {user.role !== 'auditor' && <StartAnalysisLink />}
         </div>
@@ -117,24 +115,40 @@ export default function Runs({
           <Notice error={error} retry={() => refetch()} />
         </div>
       ) : !visible ? (
-        <Loading />
+        <Loading>Загружаем историю запусков…</Loading>
       ) : !visible.length ? (
-        <Empty title={filter ? 'Нет запусков с таким статусом' : 'Здесь появятся результаты анализа'}>
-          {!filter && <p>Для проверки трёх схем выберите набор данных и задайте параметры анализа.</p>}
+        <Empty title={filter ? 'Нет запусков с таким статусом' : 'Запусков пока нет'}>
+          {filter ? (
+            <p>Выберите «Все статусы», чтобы увидеть остальные запуски.</p>
+          ) : user.role !== 'auditor' ? (
+            <p>Откройте «Новый анализ», чтобы выбрать набор данных и параметры проверки.</p>
+          ) : (
+            <p>Здесь появятся задания, которые запустят аналитики.</p>
+          )}
         </Empty>
       ) : (
         <div className="table-scroll">
-          <table className="run-table">
-            <thead>
-              <tr>
-                <th>Набор и инициатор</th>
-                <th>Статус</th>
-                <th>Окно · допуск · клиенты</th>
-                <th>Время задания</th>
-                <th>Результат</th>
+          <table className="run-table records" role="table" aria-label="История запусков">
+            <thead role="rowgroup">
+              <tr role="row">
+                <th scope="col" role="columnheader">
+                  Набор и инициатор
+                </th>
+                <th scope="col" role="columnheader">
+                  Статус
+                </th>
+                <th scope="col" role="columnheader">
+                  Окно, допуск, клиенты
+                </th>
+                <th scope="col" role="columnheader">
+                  Время задания
+                </th>
+                <th scope="col" role="columnheader">
+                  Результат
+                </th>
               </tr>
             </thead>
-            <tbody>
+            <tbody role="rowgroup">
               {visible.map((r) => (
                 <Execution key={r.id} run={r} />
               ))}

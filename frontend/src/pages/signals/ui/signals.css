@@ -1,52 +1,51 @@
 .signals small {
   display: block;
   color: var(--muted);
-  margin: 4px 0;
+  margin-block-start: var(--space-1);
 }
-.signals td {
+.signals td,
+.signal-evidence td {
   vertical-align: top;
-}
-.signals td:first-child {
-  min-width: 184px;
-}
-.signals td:nth-child(2) {
-  min-width: 235px;
-  max-width: 470px;
-}
-.signals td:nth-child(3) {
-  min-width: 134px;
-  max-width: 250px;
   overflow-wrap: anywhere;
 }
-.signals .link {
+
+@container (width > 42rem) {
+  .signals td:nth-child(2) {
+    width: 36%;
+  }
+}
+
+.signals td > a,
+.signal-info a {
   display: inline-flex;
   align-items: center;
-  font-size: 13px;
-  gap: 6px;
+  gap: var(--space-1);
 }
 .signal-ref {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  line-height: 1.55;
+  gap: var(--space-2);
 }
 .signal-ref svg {
   color: var(--brand);
 }
-.signal-ref strong {
-  font-weight: 770;
-}
 .signal-head p {
-  font-size: 15px;
-  max-width: 87ch;
+  font-size: 0.9375rem;
+  max-width: 70ch;
 }
-.signal-search {
-  flex: 1 1 270px;
-  max-width: 560px;
+
+.signal-list-title {
+  flex: 1 1 12rem;
 }
-.signal-evidence td {
-  white-space: nowrap;
+
+.signal-filters {
+  display: grid;
+  align-items: end;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: var(--space-3);
+  max-width: 59rem;
 }
+
 .signal-evidence td small {
   display: block;
   color: var(--muted);
@@ -54,22 +53,29 @@
 .signal-evidence tbody tr {
   cursor: pointer;
 }
-.signal-evidence button {
-  color: var(--brand);
-  font-weight: 750;
+.signal-evidence button[aria-pressed='true'] {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .signal-info {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-2);
 }
 .pager {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 12px 20px;
-  gap: 12px;
+  padding: var(--space-3) var(--panel-pad);
+  gap: var(--space-3);
   flex-wrap: wrap;
   border-top: 1px solid var(--line);
-  font-size: 13px;
+  font-size: 0.8125rem;
+}
+
+@media (max-width: 960px), (pointer: coarse) {
+  .signals td > a,
+  .signal-info a {
+    min-height: 44px;
+  }
 }

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import {
   generateSample,
   importVersion,
@@ -22,6 +22,7 @@ export function ImportDialog({
   onImported: (id: string) => void
 }) {
   const [source, setSource] = useState('file')
+  const fileHintId = useId()
   const invalidateVersions = useInvalidateVersions()
   async function submitImport(values: FormData) {
     const name = field(values, 'name')
@@ -74,11 +75,21 @@ export function ImportDialog({
           </select>
         </label>
         {source === 'file' ? (
-          <label className="full">
-            Файл
-            <input type="file" name="file" accept=".csv,.json,text/csv,application/json" required />
-            <span className="small muted">CSV или JSON, до 5 МБ</span>
-          </label>
+          <div className="full">
+            <label>
+              Файл
+              <input
+                type="file"
+                name="file"
+                accept=".csv,.json,text/csv,application/json"
+                aria-describedby={fileHintId}
+                required
+              />
+            </label>
+            <p className="hint" id={fileHintId}>
+              CSV или JSON, до 5 МБ
+            </p>
+          </div>
         ) : (
           <label className="full">
             Формат демоданных

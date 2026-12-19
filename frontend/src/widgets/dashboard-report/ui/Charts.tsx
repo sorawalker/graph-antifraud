@@ -17,14 +17,13 @@ const groups = {
   by_department: 'Подразделения',
   by_kind: 'Виды копий',
 }
-const palette = ['#3156da', '#1aab98', '#f7a444', '#8d6fe0', '#397f9a', '#db6798']
 type Group = keyof typeof groups
 type Metric = keyof typeof metrics
 
 export function HistoryChart({ history }: { history: Snapshot[] }) {
   const [metric, setMetric] = useState<Metric>('bytes')
   const [focus, setFocus] = useState<number>()
-  const gradient = useId()
+  const timeline = useId()
   const points = history.map((item) => item[metric])
   const max = Math.max(
     metric === 'score' ? 100 : metric === 'bytes' ? 1 : 0.01,
@@ -43,32 +42,35 @@ export function HistoryChart({ history }: { history: Snapshot[] }) {
     .map((v, i) => (v === null ? '' : (points[i - 1] == null ? 'M' : 'L') + x(i) + ' ' + y(v)))
     .join(' ')
   return (
-    <section className="panel pad">
-      <div className="spread">
-        <h2>Динамика</h2>
-        <select
-          className="auto chart-choice"
-          aria-label="Показатель динамики"
-          value={metric}
-          onChange={(e) => setMetric(e.target.value as Metric)}
-        >
-          {Object.entries(metrics).map(([v, n]) => (
-            <option key={v} value={v}>
-              {n}
-            </option>
-          ))}
-        </select>
+    <section className="panel pad history">
+      <div className="spread chart-heading">
+        <h2>Изменения по снимкам</h2>
+        <label>
+          Показатель
+          <select
+            className="auto chart-choice"
+            aria-label="Показатель динамики"
+            value={metric}
+            onChange={(e) => setMetric(e.target.value as Metric)}
+          >
+            {Object.entries(metrics).map(([v, n]) => (
+              <option key={v} value={v}>
+                {n}
+              </option>
+            ))}
+          </select>
+        </label>
       </div>
       {!history.length ? (
         <Empty title="История появится после импорта" />
       ) : (
         <>
-          <div className="chart-caption row">
+          <label htmlFor={timeline} className="chart-caption row">
             <strong>{caption(points[index])}</strong>
             <span>
               Снимок {index + 1} · {date(history[index].created_at)}
             </span>
-          </div>
+          </label>
           <div className="chart-plot">
             {[0, 1, 2, 3, 4].map((t) => (
               <div key={t} className="axis-line" style={{ bottom: t * 25 + '%' }}>
@@ -82,17 +84,11 @@ export function HistoryChart({ history }: { history: Snapshot[] }) {
               </div>
             ))}
             <svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none">
-              <defs>
-                <linearGradient id={gradient} x1="0" x2="0" y1="0" y2="1">
-                  <stop stopColor="#406beb" stopOpacity=".22" />
-                  <stop offset="1" stopColor="#406beb" stopOpacity=".015" />
-                </linearGradient>
-              </defs>
               {points.length > 1 && !points.includes(null) && (
-                <path d={path + 'L100 100 L0 100 Z'} fill={'url(#' + gradient + ')'} />
+                <path d={path + 'L100 100 L0 100 Z'} fill="var(--brand-soft)" />
               )}
               <path
-                stroke="#3156da"
+                stroke="var(--brand)"
                 fill="none"
                 strokeWidth={2.7}
                 strokeLinejoin="round"
@@ -111,6 +107,7 @@ export function HistoryChart({ history }: { history: Snapshot[] }) {
               ) : null,
             )}
             <input
+              id={timeline}
               className="timeline"
               type="range"
               min={0}
@@ -141,8 +138,8 @@ export function HistoryChart({ history }: { history: Snapshot[] }) {
           </div>
           <details className="chart-table">
             <summary>Значения по снимкам</summary>
-            <div className="table-scroll">
-              <table>
+            <div className="table-scroll" tabIndex={0} role="region" aria-label="История показателя">
+              <table aria-label="Значения по снимкам">
                 <thead>
                   <tr>
                     <th>№</th>
@@ -177,50 +174,61 @@ function label(group: Group, name: string) {
 export function BreakdownChart({ report }: { report: EcologyReport }) {
   const [group, setGroup] = useState<Group>('by_category')
   const rows = [...report[group]].sort((a, b) => b.bytes - a.bytes)
-  let offset = 0
-  const segments = rows.map(({ bytes: b }, i) => {
-    const left = offset
-    offset += report.bytes ? (100 * b) / report.bytes : 0
-    return palette[i % palette.length] + ' ' + left + '% ' + offset + '%'
-  })
   return (
     <section className="panel pad">
-      <div className="spread">
-        <h2>Объём данных</h2>
-        <select
-          className="auto chart-choice"
-          aria-label="Группировать объём"
-          value={group}
-          onChange={(e) => setGroup(e.target.value as Group)}
-        >
-          {Object.entries(groups).map(([v, n]) => (
-            <option key={v} value={v}>
-              {n}
-            </option>
-          ))}
-        </select>
+      <div className="spread chart-heading">
+        <h2>Объём файлов</h2>
+        <label>
+          Группировка
+          <select
+            className="auto chart-choice"
+            aria-label="Группировать объём"
+            value={group}
+            onChange={(e) => setGroup(e.target.value as Group)}
+          >
+            {Object.entries(groups).map(([v, n]) => (
+              <option key={v} value={v}>
+                {n}
+              </option>
+            ))}
+          </select>
+        </label>
       </div>
       {!report.bytes ? (
         <Empty title="Нет сохранённых файлов" />
       ) : (
-        <div className="distribution">
-          <div className="donut" style={{ background: 'conic-gradient(' + segments.join(',') + ')' }}>
+        <>
+          <div className="chart-caption row">
             <strong>{bytes(report.bytes)}</strong>
-            <small>Всего</small>
+            <span>Всего</span>
           </div>
-          <div className="legend">
-            {rows.map((entry, i) => (
-              <div className="legend-entry" key={entry.name}>
-                <span className="legend-swatch" style={{ background: palette[i % palette.length] }} />
-                <span>
-                  {label(group, entry.name)} <small>· {entry.objects}</small>
-                </span>
-                <strong>{bytes(entry.bytes)}</strong>
-                <span className="muted">{pct(entry.bytes / report.bytes)}</span>
-              </div>
-            ))}
-          </div>
-        </div>
+          <ul className="distribution" aria-label="Распределение объёма">
+            {rows.map((entry) => {
+              const name = label(group, entry.name)
+              const volume = bytes(entry.bytes)
+              const share = pct(entry.bytes / report.bytes)
+              return (
+                <li key={entry.name}>
+                  <div className="spread">
+                    <span>
+                      {name} <small className="muted">· {num(entry.objects)}</small>
+                    </span>
+                    <span className="row">
+                      <strong>{volume}</strong>
+                      <span className="muted">{share}</span>
+                    </span>
+                  </div>
+                  <meter
+                    aria-label={name}
+                    value={entry.bytes}
+                    max={report.bytes}
+                    aria-valuetext={volume + ' · ' + share}
+                  />
+                </li>
+              )
+            })}
+          </ul>
+        </>
       )}
     </section>
   )

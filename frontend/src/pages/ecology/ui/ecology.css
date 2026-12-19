@@ -1,13 +1,22 @@
-.costs td {
-  white-space: nowrap;
+@container (width > 42rem) {
+  .costs td,
+  .costs th:not(:first-child) {
+    text-align: right;
+  }
+  .costs th:first-child {
+    padding-left: var(--panel-pad);
+  }
+  .costs tr > :last-child {
+    padding-right: var(--panel-pad);
+  }
 }
 .eco-groups {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 22px;
+  gap: var(--space-6);
 }
 .eco-groups > div {
-  padding-right: 22px;
+  padding-right: var(--space-6);
   border-right: 1px solid var(--line);
 }
 .eco-groups > div:last-child {
@@ -16,26 +25,26 @@
 }
 .eco-groups strong {
   display: block;
-  font-size: 26px;
+  font-size: 1.625rem;
   letter-spacing: -0.035em;
   margin-top: 8px;
 }
 .meter {
-  height: 5px;
-  border-radius: 20px;
-  background: #eff2f8;
+  height: 6px;
+  border-radius: var(--radius-sm);
+  background: var(--line);
   margin: 6px 0 14px;
   overflow: hidden;
 }
 .meter div {
   height: 100%;
-  background: #4165dc;
-  border-radius: 20px;
+  background: var(--brand);
+  border-radius: var(--radius-sm);
 }
 .eco-groups dl {
   display: grid;
   gap: 8px;
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 .eco-groups dt {
   color: var(--muted);
@@ -47,7 +56,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 18px;
+  gap: var(--space-5);
   border-top: 1px solid var(--line);
   padding-top: 16px;
 }
@@ -65,7 +74,7 @@
     gap: 12px;
   }
   .eco-groups dl {
-    font-size: 12px;
+    font-size: 0.8125rem;
   }
 }
 @media (max-width: 790px) {

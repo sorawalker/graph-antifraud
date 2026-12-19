@@ -1,4 +1,4 @@
-import { ArrowRight, ArrowUpRight } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 import { signalCount } from '@/entities/alert'
 import { RunStatus } from '@/entities/analysis-run'
 import { ImportDatasetLink } from '@/features/manage-dataset'
@@ -11,10 +11,10 @@ import './overview.css'
 
 function RecentRuns({ data, error }: { data?: Run[]; error: unknown }) {
   if (error) return <Notice error={error} />
-  if (!data) return <Loading />
+  if (!data) return <Loading>Загружаем последние запуски…</Loading>
   return (
     <section className="panel">
-      <div className="spread pad">
+      <div className="spread recent-heading">
         <h2>Последние запуски</h2>
         <a href="#/runs" className="small">
           Все запуски <ArrowRight size={15} />
@@ -26,36 +26,48 @@ function RecentRuns({ data, error }: { data?: Run[]; error: unknown }) {
         </Empty>
       ) : (
         <div className="table-scroll">
-          <table className="recent">
-            <thead>
-              <tr>
-                <th>Набор данных</th>
-                <th>Инициатор</th>
-                <th>Время запуска</th>
-                <th>Статус</th>
-                <th>Результат</th>
+          <table className="records recent" role="table" aria-label="Последние запуски">
+            <thead role="rowgroup">
+              <tr role="row">
+                <th scope="col" role="columnheader">
+                  Набор данных
+                </th>
+                <th scope="col" role="columnheader">
+                  Инициатор
+                </th>
+                <th scope="col" role="columnheader">
+                  Время запуска
+                </th>
+                <th scope="col" role="columnheader">
+                  Статус
+                </th>
+                <th scope="col" role="columnheader">
+                  Результат
+                </th>
               </tr>
             </thead>
-            <tbody>
+            <tbody role="rowgroup">
               {data.slice(0, 5).map((r) => (
-                <tr key={r.id}>
-                  <td>
+                <tr key={r.id} role="row">
+                  <td role="cell" className="record-wide">
                     <a href={'#/catalog/' + r.version_id}>
                       {r.name} · v{r.revision}
                     </a>
                   </td>
-                  <td>{r.user}</td>
-                  <td>{date(r.created_at)}</td>
-                  <td>
+                  <td role="cell" data-label="Инициатор">
+                    {r.user}
+                  </td>
+                  <td role="cell" data-label="Время запуска">
+                    {date(r.created_at)}
+                  </td>
+                  <td role="cell" data-label="Статус">
                     <RunStatus status={r.status} />
                   </td>
-                  <td>
+                  <td role="cell" data-label="Результат">
                     {r.status === 'done' ? (
-                      <a href={'#/signals?run=' + r.id}>
-                        {signalCount(r.alert_count)} <ArrowUpRight size={14} />
-                      </a>
+                      <a href={'#/signals?run=' + r.id}>{signalCount(r.alert_count)}</a>
                     ) : (
-                      '—'
+                      'Нет результата'
                     )}
                   </td>
                 </tr>
@@ -76,7 +88,7 @@ export default function OverviewPage({ user }: { user: User }) {
     void runs.refetch()
   }
   if (error) return <Notice error={error} retry={refresh} />
-  if (!data) return <Loading />
+  if (!data) return <Loading>Загружаем обзор…</Loading>
   const editable = user.role !== 'auditor'
   return (
     <DashboardReport
@@ -92,8 +104,7 @@ export default function OverviewPage({ user }: { user: User }) {
           </>
         ) : undefined
       }
-    >
-      <RecentRuns data={runs.data} error={runs.error} />
-    </DashboardReport>
+      beforeCharts={<RecentRuns data={runs.data} error={runs.error} />}
+    />
   )
 }

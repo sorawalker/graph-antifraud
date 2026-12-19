@@ -1,6 +1,6 @@
 const dateTime = new Intl.DateTimeFormat('ru-RU', { dateStyle: 'short', timeStyle: 'short' })
 export function date(iso: string | null) {
-  return iso ? dateTime.format(new Date(iso)) : '—'
+  return iso ? dateTime.format(new Date(iso)) : 'Нет даты'
 }
 export function num(n: number, digits = 2) {
   return n.toLocaleString('ru-RU', { maximumFractionDigits: digits })

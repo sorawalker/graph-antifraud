@@ -28,7 +28,7 @@ export async function responseFor(path: string, { sessionCheck, ...options }: Op
       typeof error?.error === 'string'
         ? error.error
         : response.status === 413
-          ? 'Файл слишком большой. Ограничение для файла — 5 МБ.'
+          ? 'Файл слишком большой. Выберите файл до 5 МБ.'
           : 'Сервис временно недоступен. Повторите попытку.',
     )
   }

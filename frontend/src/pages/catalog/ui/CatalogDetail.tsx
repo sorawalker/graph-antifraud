@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Archive, ArchiveRestore, ArrowLeft, Download, Pencil, Plus, Trash2 } from 'lucide-react'
+import { Archive, ArchiveRestore, Download, Pencil, Plus, Trash2 } from 'lucide-react'
 import {
   download,
   downloadSource,
@@ -24,44 +24,81 @@ type Dialog =
   | { kind: 'transfer'; transfer: Transfer | null; remove: boolean }
 
 function Facts({ version }: { version: Version }) {
-  const values = [
-    ['Категория', categories[version.category]],
-    ['Подразделение', version.department],
-    ['Владелец', version.owner],
-    ['Вид версии', kinds[version.kind]],
-    ['Исходный размер', num(version.bytes) + ' байт'],
-    ['Размер после Gzip', num(version.compressed_bytes) + ' байт'],
-    ['Создано', date(version.created_at)],
-    ['Изменено', date(version.modified_at)],
-    ['Последнее обращение', date(version.accessed_at)],
-    ['Архивировано', date(version.archived_at)],
-    ['Архивирование без обращений', num(version.archive_days) + ' дн.'],
-    ['Порог рассмотрения удаления', num(version.delete_days) + ' дн.'],
-    ['Время импорта', num(version.import_us / 1000, 2) + ' мс'],
-    ['Идентификатор версии', version.id],
-    ['Идентификатор серии', version.series],
+  const groups = [
+    {
+      title: 'Набор',
+      values: [
+        ['Категория', categories[version.category]],
+        ['Подразделение', version.department],
+        ['Владелец', version.owner],
+        ['Вид версии', kinds[version.kind]],
+      ],
+    },
+    {
+      title: 'Файл',
+      values: [
+        ['Исходный размер', num(version.bytes) + ' байт'],
+        ['Размер после Gzip', num(version.compressed_bytes) + ' байт'],
+        ['Время импорта', num(version.import_us / 1000, 2) + ' мс'],
+      ],
+    },
+    {
+      title: 'Даты',
+      values: [
+        ['Создано', date(version.created_at)],
+        ['Изменено', date(version.modified_at)],
+        ['Последнее обращение', date(version.accessed_at)],
+        ['Архивировано', date(version.archived_at)],
+      ],
+    },
+    {
+      title: 'Политика хранения',
+      values: [
+        ['Архивирование без обращений', num(version.archive_days) + ' дн.'],
+        ['Порог рассмотрения удаления', num(version.delete_days) + ' дн.'],
+      ],
+    },
   ]
   return (
-    <dl className="catalog-facts">
-      {values.map(([label, value]) => (
-        <div key={label}>
-          <dt>{label}</dt>
-          <dd>{value}</dd>
-        </div>
-      ))}
-      <div className="full">
-        <dt>Контрольная сумма SHA-256</dt>
-        <dd className="mono">{version.sha256}</dd>
+    <div className="stack catalog-metadata">
+      <div className="catalog-fact-groups">
+        {groups.map(({ title, values }) => (
+          <section className="catalog-fact-group" key={title}>
+            <h3>{title}</h3>
+            <dl className="catalog-facts">
+              {values.map(([label, value]) => (
+                <div key={label}>
+                  <dt>{label}</dt>
+                  <dd>{value}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+        ))}
       </div>
-      {version.duplicate_of && (
-        <div className="full">
-          <dt>Полный дубликат версии</dt>
-          <dd>
-            <VersionRef id={version.duplicate_of}>{version.duplicate_of}</VersionRef>
-          </dd>
+      <dl className="catalog-identifiers">
+        <div>
+          <dt>Идентификатор версии</dt>
+          <dd className="mono">{version.id}</dd>
         </div>
-      )}
-    </dl>
+        <div>
+          <dt>Идентификатор серии</dt>
+          <dd className="mono">{version.series}</dd>
+        </div>
+        <div className="full">
+          <dt>Контрольная сумма SHA-256</dt>
+          <dd className="mono">{version.sha256}</dd>
+        </div>
+        {version.duplicate_of && (
+          <div className="full">
+            <dt>Полный дубликат версии</dt>
+            <dd className="mono">
+              <VersionRef id={version.duplicate_of}>{version.duplicate_of}</VersionRef>
+            </dd>
+          </div>
+        )}
+      </dl>
+    </div>
   )
 }
 
@@ -100,8 +137,8 @@ function Quality({ quality, issues }: { quality: Quality; issues: Issue[] }) {
             <summary>
               Замечания к строкам ({num(issues.length)} из {num(quality.total - quality.valid)})
             </summary>
-            <div className="table-scroll" tabIndex={0} aria-label="Замечания к строкам">
-              <table>
+            <div className="table-scroll">
+              <table className="catalog-issues" aria-label="Замечания к строкам">
                 <thead>
                   <tr>
                     <th scope="col">Строка или элемент</th>
@@ -147,7 +184,7 @@ function Transfers({
           <h2>Переводы</h2>
           {mayEdit && (
             <button type="button" onClick={() => onEdit(null, false)}>
-              <Plus size={16} />
+              <Plus size={16} aria-hidden="true" />
               Добавить перевод
             </button>
           )}
@@ -183,7 +220,7 @@ function Transfers({
                 </select>
               </label>
             </div>
-            <p className="small muted">
+            <p className="small muted" role="status">
               Корректных переводов {num(rows.length)} из {num(transfers.length)}
             </p>
           </>
@@ -194,39 +231,61 @@ function Transfers({
       </div>
       {rows.length > 0 && (
         <>
-          <div className="table-scroll" tabIndex={0} aria-label="Таблица переводов">
-            <table className="catalog-transfers">
-              <thead>
-                <tr>
-                  <th scope="col">Идентификатор</th>
-                  <th scope="col">Отправитель</th>
-                  <th scope="col">Получатель</th>
-                  <th scope="col">Сумма</th>
-                  <th scope="col">Время операции</th>
-                  <th scope="col">Устройство и IP</th>
-                  {mayEdit && <th scope="col">Действия</th>}
+          <div className="table-scroll">
+            <table className="records catalog-transfers" role="table" aria-label="Таблица переводов">
+              <thead role="rowgroup">
+                <tr role="row">
+                  <th scope="col" role="columnheader">
+                    Идентификатор
+                  </th>
+                  <th scope="col" role="columnheader">
+                    Отправитель
+                  </th>
+                  <th scope="col" role="columnheader">
+                    Получатель
+                  </th>
+                  <th scope="col" role="columnheader">
+                    Сумма
+                  </th>
+                  <th scope="col" role="columnheader">
+                    Время операции
+                  </th>
+                  <th scope="col" role="columnheader">
+                    Устройство и IP
+                  </th>
+                  {mayEdit && (
+                    <th className="catalog-transfer-actions" scope="col" role="columnheader">
+                      Действия
+                    </th>
+                  )}
                 </tr>
               </thead>
-              <tbody>
+              <tbody role="rowgroup">
                 {rows.slice(currentPage * size, (currentPage + 1) * size).map((transfer) => (
-                  <tr key={transfer.id}>
-                    <td className="mono">{transfer.id}</td>
-                    <td>
+                  <tr key={transfer.id} role="row">
+                    <td className="record-wide" role="cell" data-label="Идентификатор">
+                      <strong className="mono">{transfer.id}</strong>
+                    </td>
+                    <td role="cell" data-label="Отправитель">
                       {transfer.from}
                       <small className="muted">{transfer.from_client}</small>
                     </td>
-                    <td>
+                    <td role="cell" data-label="Получатель">
                       {transfer.to}
                       <small className="muted">{transfer.to_client}</small>
                     </td>
-                    <td>{amount(transfer.amount_minor, transfer.currency)}</td>
-                    <td>{operationTime(transfer.occurred_at)}</td>
-                    <td>
-                      {transfer.device || '—'}
-                      <small className="muted">{transfer.ip || '—'}</small>
+                    <td className="catalog-amount" role="cell" data-label="Сумма">
+                      {amount(transfer.amount_minor, transfer.currency)}
+                    </td>
+                    <td role="cell" data-label="Время операции">
+                      {operationTime(transfer.occurred_at)}
+                    </td>
+                    <td role="cell" data-label="Устройство и IP">
+                      {transfer.device || 'Устройство не указано'}
+                      <small className="muted">{transfer.ip || 'IP не указан'}</small>
                     </td>
                     {mayEdit && (
-                      <td>
+                      <td role="cell" data-label="Действия">
                         <div className="row">
                           <button
                             type="button"
@@ -235,7 +294,7 @@ function Transfers({
                             title="Изменить перевод"
                             onClick={() => onEdit(transfer, false)}
                           >
-                            <Pencil size={15} />
+                            <Pencil size={15} aria-hidden="true" />
                           </button>
                           <button
                             type="button"
@@ -244,7 +303,7 @@ function Transfers({
                             title="Удалить перевод"
                             onClick={() => onEdit(transfer, true)}
                           >
-                            <Trash2 size={15} />
+                            <Trash2 size={15} aria-hidden="true" />
                           </button>
                         </div>
                       </td>
@@ -309,13 +368,8 @@ export function CatalogDetail({ id, user }: { id: string; user: User }) {
   const close = () => open(null)
   return (
     <div className="stack">
-      <div>
-        <a className="button ghost compact" href="#/catalog">
-          <ArrowLeft size={16} /> К каталогу
-        </a>
-      </div>
       <Notice error={versionsError} retry={refetchVersions} />
-      {!version && isFetching && <Loading />}
+      {!version && isFetching && <Loading>Загружаем карточку набора…</Loading>}
       <Notice error={result.error} retry={result.refetch} />
       <Notice error={error} />
       {version && (
@@ -323,6 +377,7 @@ export function CatalogDetail({ id, user }: { id: string; user: User }) {
           <section className="panel pad stack catalog-panel">
             <div className="spread">
               <div className="stack catalog-title">
+                <h2>{version.name}</h2>
                 <div className="row">
                   <span className="tag blue">Версия {num(version.revision)}</span>
                   <span className="tag">{version.format.toUpperCase()}</span>
@@ -330,32 +385,35 @@ export function CatalogDetail({ id, user }: { id: string; user: User }) {
                     {archived ? 'В архиве' : 'В работе'}
                   </span>
                 </div>
-                <h2>{version.name}</h2>
               </div>
               {editor && Boolean(quality?.valid) && <StartAnalysisLink version={id} />}
             </div>
             <Facts version={version} />
             {mayEdit && (
-              <div className="row">
+              <div className="row catalog-version-actions">
                 <button type="button" disabled={savingFile} onClick={saveFile}>
-                  <Download size={16} />
+                  <Download size={16} aria-hidden="true" />
                   {savingFile ? 'Загрузка…' : 'Скачать исходник'}
                 </button>
                 {editor && (
                   <button type="button" onClick={() => open({ kind: 'metadata' })}>
-                    <Pencil size={16} />
+                    <Pencil size={16} aria-hidden="true" />
                     Изменить метаданные
                   </button>
                 )}
                 {user.role === 'admin' && (
                   <>
                     <button type="button" onClick={() => open({ kind: 'archive' })}>
-                      {archived ? <ArchiveRestore size={16} /> : <Archive size={16} />}
+                      {archived ? (
+                        <ArchiveRestore size={16} aria-hidden="true" />
+                      ) : (
+                        <Archive size={16} aria-hidden="true" />
+                      )}
                       {archived ? 'Вернуть из архива' : 'Архивировать'}
                     </button>
                     {archived && (
                       <button type="button" className="danger" onClick={() => open({ kind: 'delete' })}>
-                        <Trash2 size={16} />
+                        <Trash2 size={16} aria-hidden="true" />
                         Удалить
                       </button>
                     )}
@@ -365,7 +423,7 @@ export function CatalogDetail({ id, user }: { id: string; user: User }) {
             )}
           </section>
           {quality && <Quality quality={quality} issues={currentData?.issues ?? version.issues ?? []} />}
-          {!currentData && result.isFetching && <Loading />}
+          {!currentData && result.isFetching && <Loading>Загружаем переводы…</Loading>}
           {currentData && (
             <Transfers
               transfers={currentData.transfers}

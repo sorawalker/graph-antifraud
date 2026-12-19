@@ -132,14 +132,83 @@ test('Регистрация, смена роли и ограничения ау
 })
 
 test('Навигация на узком экране и неизвестный адрес', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 })
+  await page.setViewportSize({ width: 375, height: 812 })
   await login(page)
+  await expect(page.locator('.inventory-meta')).toBeVisible()
+  await expect(page.locator('.inventory-meta')).not.toContainText('PostgreSQL')
+  await button(page, 'Открыть меню').press('Enter')
+  await expect(link(page, 'Обзор')).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(button(page, 'Открыть меню')).toBeFocused()
   await button(page, 'Открыть меню').click()
   await link(page, 'Об авторе').click()
   await expect(page.getByText('Как связаться')).toBeVisible()
+  await expect(page.getByRole('heading', { name: /Опыт/ })).toHaveCount(0)
+  await expect(page.getByText('Начало работы')).toBeVisible()
+  await expect(page.getByText('Завершение')).toBeVisible()
+  await expect(page.locator('main')).toBeFocused()
+  await page.goto('/#/catalog/import')
+  const form = dialog(page)
+  await form
+    .locator('input[type=file]')
+    .setInputFiles({ name: 'invalid.json', mimeType: 'application/json', buffer: Buffer.from('{') })
+  await form.getByRole('button', { name: 'Импортировать' }).click()
+  await expect(form.getByRole('alert')).toBeInViewport({ ratio: 1 })
+  await expect(form.getByRole('button', { name: 'Импортировать' })).toBeInViewport({ ratio: 1 })
+  await page.keyboard.press('Escape')
+  await page.goto('/#/settings')
+  const retention = page.locator('[name=business-delete]')
+  await retention.fill('2')
+  await retention.press('Enter')
+  await expect(page.getByRole('alert')).toBeInViewport({ ratio: 1 })
+  await page.evaluate(() => window.scrollTo(0, 0))
+  await retention.press('Enter')
+  await expect(page.getByRole('alert')).toBeInViewport({ ratio: 1 })
   await page.goto('/#/not-a-route')
   await expect(page.getByRole('heading', { name: 'Страница не найдена' })).toBeVisible()
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375)
+})
+
+test('Таблицы доступны целиком на телефоне, планшете и рабочей станции', async ({ page }) => {
+  await login(page)
+  for (const route of ['catalog', 'runs', 'signals', 'ecology', 'users', 'backups', 'audit']) {
+    const previous = await page.title()
+    await page.goto('/#/' + route)
+    await expect(page).not.toHaveTitle(previous)
+    const table = page.getByRole('table').first()
+    if (route === 'users') await expect(table).toBeVisible()
+    else await expect(page.locator('table:visible, .empty:visible').first()).toBeVisible()
+    const hasRows = await page.locator('table:visible').count()
+    for (const width of [375, 768, 1024, 1440, 1920]) {
+      await page.setViewportSize({ width, height: 850 })
+      if (hasRows) {
+        await expect(table.getByRole('columnheader').first()).toBeAttached()
+        await expect(table.getByRole('row').nth(1).getByRole('cell').first()).toBeVisible()
+      }
+      if (route === 'audit' && hasRows) {
+        const dateFits = await table
+          .locator('tbody td')
+          .first()
+          .evaluate((cell) => {
+            const text = cell.firstChild
+            if (!(text instanceof Text) || text.length < 10) return false
+            const range = document.createRange()
+            range.setStart(text, 0)
+            range.setEnd(text, 10)
+            return range.getClientRects().length === 1
+          })
+        expect(dateFits, 'Календарная дата ' + width).toBe(true)
+      }
+      const overflow = await page
+        .locator('html, .table-scroll')
+        .evaluateAll((els) =>
+          els
+            .filter((el) => el.scrollWidth > el.clientWidth + 1)
+            .map((el) => el.tagName + '.' + el.className),
+        )
+      expect(overflow, route + ' ' + width).toEqual([])
+    }
+  }
 })
 
 test('Отмена импорта сохраняет фильтры, меню соответствует ширине окна', async ({ page }) => {
@@ -153,6 +222,7 @@ test('Отмена импорта сохраняет фильтры, меню с
   await expect(dialog(page)).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(dialog(page)).toHaveCount(0)
+  await expect(link(page, 'Импортировать')).toBeFocused()
   await expect(search).toHaveValue('Фильтр после отмены')
   await link(page, 'Об авторе').click()
   await expect(page.getByText('Как связаться')).toBeVisible()

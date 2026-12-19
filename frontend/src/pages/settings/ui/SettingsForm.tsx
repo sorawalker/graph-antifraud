@@ -52,8 +52,7 @@ export function SettingsForm({
   }
 
   return (
-    <form className="stack wrap-anywhere" onSubmit={(event) => void save(event)}>
-      <Notice error={error} />
+    <form className="stack settings-form wrap-anywhere" onSubmit={(event) => void save(event)}>
       <fieldset
         className="stack settings-fieldset"
         disabled={!editable || saving || refreshing}
@@ -67,16 +66,16 @@ export function SettingsForm({
               отсчитывается с создания версии. Удаление выполняет администратор.
             </p>
           </div>
-          <div className="stack">
+          <div className="settings-rules">
             {saved.policies.map((row) => (
-              <fieldset key={row.id} className="fields settings-rule">
+              <fieldset key={row.id} className="settings-rule">
                 <legend>{categories[row.id]}</legend>
                 <label>
                   До архивации, дней
                   <input
                     type="number"
                     name={`${row.id}-archive`}
-                    aria-label={`${categories[row.id]} — до архивации, дней`}
+                    aria-label={`${categories[row.id]}, до архивации, дней`}
                     min="1"
                     max="36500"
                     required
@@ -88,7 +87,7 @@ export function SettingsForm({
                   <input
                     type="number"
                     name={`${row.id}-delete`}
-                    aria-label={`${categories[row.id]} — срок хранения, дней`}
+                    aria-label={`${categories[row.id]}, срок хранения, дней`}
                     min="1"
                     max="36500"
                     required
@@ -144,6 +143,7 @@ export function SettingsForm({
             </label>
           </div>
         </section>
+        <Notice error={error} />
         {editable && (
           <div className="actions">
             <button type="submit" className="primary">

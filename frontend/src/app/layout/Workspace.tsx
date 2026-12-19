@@ -13,8 +13,13 @@ export function Workspace({ user, logout, refreshUser }: WorkspaceProps) {
   const [open, setOpen] = useState(false)
   const nav = useRef<HTMLElement>(null)
   const menuButton = useRef<HTMLButtonElement>(null)
+  const content = useRef<HTMLElement>(null)
   const route = readRoute(hash, user.role)
   const { page, title, id, query } = route
+  function closeMenu() {
+    setOpen(false)
+    requestAnimationFrame(() => menuButton.current?.focus())
+  }
   useEffect(() => {
     const navigate = () => {
       setHash(location.hash)
@@ -30,10 +35,7 @@ export function Workspace({ user, logout, refreshUser }: WorkspaceProps) {
   useEffect(() => {
     if (!open) return
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setOpen(false)
-        menuButton.current?.focus()
-      }
+      if (e.key === 'Escape') closeMenu()
     }
     nav.current?.querySelector('a')?.focus()
     window.addEventListener('keydown', onKey)
@@ -48,33 +50,28 @@ export function Workspace({ user, logout, refreshUser }: WorkspaceProps) {
   const items = menu(user.role)
   const parent =
     page === 'catalog' && id && id !== 'import' ? 'catalog' : page === 'signals' && id ? 'signals' : ''
+  const backLabel = parent === 'catalog' ? 'К каталогу' : 'К списку сигналов'
   return (
     <div className={'workspace' + (open ? ' menu-open' : '')}>
       <a
         href="#content"
+        hidden={open}
         className="skip"
         onClick={(e) => {
           e.preventDefault()
-          document.getElementById('content')?.focus()
+          content.current?.focus()
         }}
       >
         К содержимому
       </a>
-      {open && <div className="veil" onClick={() => setOpen(false)} />}
+      {open && <div className="veil" aria-hidden="true" onClick={closeMenu} />}
       <aside className="sidebar" id="navigation">
-        <div className="spread">
+        <header className="spread">
           <Brand />
-          <button
-            className="ghost icon-only mobile"
-            aria-label="Закрыть меню"
-            onClick={() => {
-              setOpen(false)
-              menuButton.current?.focus()
-            }}
-          >
+          <button className="ghost icon-only mobile" aria-label="Закрыть меню" onClick={closeMenu}>
             <X size={21} />
           </button>
-        </div>
+        </header>
         <nav ref={nav} aria-label="Разделы">
           {items.map((item, i) => (
             <div key={item.path} className={item.path === 'author' ? 'author-nav' : ''}>
@@ -82,7 +79,12 @@ export function Workspace({ user, logout, refreshUser }: WorkspaceProps) {
                 <div className="nav-section">{item.group}</div>
               )}
               <a
-                onClick={() => setOpen(false)}
+                onClick={() => {
+                  if (open) {
+                    setOpen(false)
+                    requestAnimationFrame(() => content.current?.focus({ preventScroll: true }))
+                  }
+                }}
                 href={'#/' + item.path}
                 aria-current={page === item.path ? 'page' : undefined}
               >
@@ -92,8 +94,10 @@ export function Workspace({ user, logout, refreshUser }: WorkspaceProps) {
             </div>
           ))}
         </nav>
-        <div className="profile">
-          <div className="avatar">{user.login.slice(0, 1).toUpperCase()}</div>
+        <footer className="profile">
+          <div className="avatar" aria-hidden="true">
+            {user.login.slice(0, 1).toUpperCase()}
+          </div>
           <div className="profile-text">
             <strong title={user.login}>{user.login}</strong>
             <small>{roles[user.role]}</small>
@@ -101,20 +105,20 @@ export function Workspace({ user, logout, refreshUser }: WorkspaceProps) {
           <button className="icon-only ghost" aria-label="Выйти" title="Выйти" onClick={logout}>
             <LogOut size={18} />
           </button>
-        </div>
+        </footer>
       </aside>
-      <main id="content" className="main" tabIndex={-1} inert={open}>
+      <main id="content" ref={content} className="main" tabIndex={-1} inert={open}>
         <div className="content">
           <header className="page-heading">
             <button
               ref={menuButton}
-              className="icon-only mobile"
+              className="mobile menu-trigger"
               aria-label="Открыть меню"
               aria-expanded={open}
               aria-controls="navigation"
               onClick={() => setOpen(true)}
             >
-              <Menu size={21} />
+              <Menu size={19} aria-hidden="true" /> Меню
             </button>
             {parent && (
               <a
@@ -126,7 +130,8 @@ export function Workspace({ user, logout, refreshUser }: WorkspaceProps) {
                     : '')
                 }
                 className="button icon-only"
-                aria-label="Назад к списку"
+                aria-label={backLabel}
+                title={backLabel}
               >
                 <ChevronLeft size={20} />
               </a>
@@ -134,7 +139,7 @@ export function Workspace({ user, logout, refreshUser }: WorkspaceProps) {
             <h1>{title}</h1>
           </header>
           <PageBoundary key={page}>
-            <Suspense fallback={<Loading />}>
+            <Suspense fallback={<Loading>Открываем раздел «{title}»…</Loading>}>
               <PageContent route={route} user={user} refreshUser={refreshUser} />
             </Suspense>
           </PageBoundary>

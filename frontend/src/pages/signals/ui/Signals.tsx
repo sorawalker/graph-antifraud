@@ -27,7 +27,7 @@ function RuleName({ rule }: { rule: Alert['rule'] }) {
   const Icon = icons[rule]
   return (
     <span className="signal-ref">
-      <Icon size={17} />
+      <Icon size={17} aria-hidden="true" />
       <strong>{rules[rule]}</strong>
     </span>
   )
@@ -40,7 +40,7 @@ function Investigation({ id, canEdit }: { id: string; canEdit: boolean }) {
   const [selected, select] = useState<string>()
   const { decide, busy, problem, clearProblem } = useAlertReview(id, refetch)
   if (error) return <Notice error={error} retry={() => refetch()} />
-  if (!data) return <Loading />
+  if (!data) return <Loading>Загружаем сигнал и операции…</Loading>
   const { alert: a, evidence } = data
   const disabled = busy || isFetching
   const chosen = selected ?? evidence[0]?.id ?? ''
@@ -57,18 +57,18 @@ function Investigation({ id, canEdit }: { id: string; canEdit: boolean }) {
             <div className="actions">
               {a.status === 'new' && (
                 <button className="primary" disabled={disabled} onClick={() => decide('review')}>
-                  <ScanEye size={16} />
+                  <ScanEye size={16} aria-hidden="true" />
                   Взять на проверку
                 </button>
               )}
               {a.status === 'review' && (
                 <>
                   <button disabled={disabled} onClick={() => decide('rejected')}>
-                    <X size={16} />
+                    <X size={16} aria-hidden="true" />
                     Отклонить
                   </button>
                   <button className="primary" disabled={disabled} onClick={() => decide('confirmed')}>
-                    <Check size={16} />
+                    <Check size={16} aria-hidden="true" />
                     Подтвердить
                   </button>
                 </>
@@ -84,13 +84,12 @@ function Investigation({ id, canEdit }: { id: string; canEdit: boolean }) {
             </a>
             <span>Запуск {date(a.created_at)}</span>
             <a href={'#/signals?run=' + a.run_id}>
-              Все сигналы запуска <ArrowUpRight size={14} />
+              Все сигналы запуска <ArrowUpRight size={14} aria-hidden="true" />
             </a>
           </div>
           {a.status === 'review' && canEdit && (
             <small className="muted">
-              Решение по сигналу фиксируется в журнале. Изменить его после подтверждения или отклонения
-              нельзя.
+              Решение сохранится в журнале. После подтверждения или отклонения статус изменить нельзя.
             </small>
           )}
         </div>
@@ -102,7 +101,7 @@ function Investigation({ id, canEdit }: { id: string; canEdit: boolean }) {
           }}
         />
       </section>
-      <Suspense fallback={<Loading />}>
+      <Suspense fallback={<Loading>Загружаем граф доказательств…</Loading>}>
         <EvidenceGraph
           rule={a.rule}
           sharedBy={a.shared_by}
@@ -117,44 +116,59 @@ function Investigation({ id, canEdit }: { id: string; canEdit: boolean }) {
           <span className="muted small">Время указано для вашего часового пояса</span>
         </div>
         <div className="table-scroll">
-          <table className="signal-evidence">
-            <thead>
-              <tr>
-                <th>Операция</th>
-                <th>Время</th>
-                <th>Отправитель</th>
-                <th>Получатель</th>
-                <th className="right">Сумма</th>
-                <th>Устройство и IP</th>
+          <table className="signal-evidence records" role="table" aria-label="Операции в сигнале">
+            <thead role="rowgroup">
+              <tr role="row">
+                <th scope="col" role="columnheader">
+                  Операция
+                </th>
+                <th scope="col" role="columnheader">
+                  Время
+                </th>
+                <th scope="col" role="columnheader">
+                  Отправитель
+                </th>
+                <th scope="col" role="columnheader">
+                  Получатель
+                </th>
+                <th scope="col" role="columnheader" className="right">
+                  Сумма
+                </th>
+                <th scope="col" role="columnheader">
+                  Устройство и IP
+                </th>
               </tr>
             </thead>
-            <tbody>
+            <tbody role="rowgroup">
               {evidence.map((t) => (
                 <tr
+                  role="row"
                   key={t.id}
                   className={t.id === chosen ? 'selected' : ''}
                   onClick={() => select(t.id)}
                 >
-                  <td>
+                  <td role="cell" data-label="Операция">
                     <button className="link" aria-pressed={t.id === chosen} onClick={() => select(t.id)}>
                       {t.id}
                     </button>
                   </td>
-                  <td>{operationTime(t.occurred_at)}</td>
-                  <td>
+                  <td role="cell" data-label="Время">
+                    {operationTime(t.occurred_at)}
+                  </td>
+                  <td role="cell" data-label="Отправитель">
                     {t.from}
                     <small>{t.from_client}</small>
                   </td>
-                  <td>
+                  <td role="cell" data-label="Получатель">
                     {t.to}
                     <small>{t.to_client}</small>
                   </td>
-                  <td className="right">
+                  <td role="cell" className="right" data-label="Сумма">
                     <strong>{amount(t.amount_minor, t.currency)}</strong>
                   </td>
-                  <td>
-                    {t.device || '—'}
-                    <small>{t.ip || '—'}</small>
+                  <td role="cell" data-label="Устройство и IP">
+                    {t.device || 'Устройство не указано'}
+                    <small>{t.ip || 'IP не указан'}</small>
                   </td>
                 </tr>
               ))}
@@ -188,14 +202,14 @@ function Inbox({ run }: { run: string }) {
     <section className="panel">
       <div className="pad stack">
         <div className="spread">
-          <div>
+          <div className="signal-list-title">
             <h2>{data ? signalCount(filtered.length) : 'Список сигналов'}</h2>
             <p className="hint">Совпадение с правилом требует проверки аналитика.</p>
           </div>
           <div className="row">
             {run && (
               <a href="#/signals" className="button compact">
-                Все запуски <X size={14} />
+                Все запуски <X size={14} aria-hidden="true" />
               </a>
             )}
             <button
@@ -205,7 +219,7 @@ function Inbox({ run }: { run: string }) {
               disabled={isFetching}
               onClick={() => refetch()}
             >
-              <RefreshCw size={17} />
+              <RefreshCw size={17} aria-hidden="true" />
             </button>
           </div>
         </div>
@@ -214,50 +228,53 @@ function Inbox({ run }: { run: string }) {
             Выбран запуск {date(data[0].created_at)} · {data[0].name} · v{data[0].revision}
           </div>
         ) : null}
-        <div className="row">
-          <input
-            className="signal-search"
-            type="search"
-            aria-label="Поиск по сигналам"
-            placeholder="Набор, сигнал или ID перевода"
-            value={text}
-            onChange={(e) => {
-              search(e.target.value)
-              setPage(0)
-            }}
-          />
-          <select
-            aria-label="Правило"
-            className="auto"
-            value={rule}
-            onChange={(e) => {
-              filterRule(e.target.value)
-              setPage(0)
-            }}
-          >
-            <option value="">Все правила</option>
-            {Object.entries(rules).map(([v, n]) => (
-              <option key={v} value={v}>
-                {n}
-              </option>
-            ))}
-          </select>
-          <select
-            aria-label="Статус сигнала"
-            className="auto"
-            value={status}
-            onChange={(e) => {
-              filterStatus(e.target.value)
-              setPage(0)
-            }}
-          >
-            <option value="">Все статусы</option>
-            {Object.entries(statuses).map(([v, n]) => (
-              <option key={v} value={v}>
-                {n}
-              </option>
-            ))}
-          </select>
+        <div className="signal-filters">
+          <label>
+            Поиск по сигналам
+            <input
+              type="search"
+              placeholder="Набор, сигнал, ID перевода"
+              value={text}
+              onChange={(e) => {
+                search(e.target.value)
+                setPage(0)
+              }}
+            />
+          </label>
+          <label>
+            Правило
+            <select
+              value={rule}
+              onChange={(e) => {
+                filterRule(e.target.value)
+                setPage(0)
+              }}
+            >
+              <option value="">Все правила</option>
+              {Object.entries(rules).map(([v, n]) => (
+                <option key={v} value={v}>
+                  {n}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Статус сигнала
+            <select
+              value={status}
+              onChange={(e) => {
+                filterStatus(e.target.value)
+                setPage(0)
+              }}
+            >
+              <option value="">Все статусы</option>
+              {Object.entries(statuses).map(([v, n]) => (
+                <option key={v} value={v}>
+                  {n}
+                </option>
+              ))}
+            </select>
+          </label>
         </div>
       </div>
       {error ? (
@@ -265,7 +282,7 @@ function Inbox({ run }: { run: string }) {
           <Notice error={error} retry={() => refetch()} />
         </div>
       ) : !data ? (
-        <Loading />
+        <Loading>Загружаем сигналы…</Loading>
       ) : !filtered.length ? (
         <Empty title={data.length ? 'Совпадений нет' : 'Сигналов пока нет'}>
           {data.length ? (
@@ -280,45 +297,57 @@ function Inbox({ run }: { run: string }) {
             </button>
           ) : (
             <a href="#/runs">
-              История запусков <MoveRight size={16} />
+              История запусков <MoveRight size={16} aria-hidden="true" />
             </a>
           )}
         </Empty>
       ) : (
         <>
           <div className="table-scroll">
-            <table className="signals">
-              <thead>
-                <tr>
-                  <th>Правило и сигнал</th>
-                  <th>Основание</th>
-                  <th>Набор данных</th>
-                  <th>Статус</th>
-                  <th>Проверка</th>
+            <table className="signals records" role="table" aria-label="Список сигналов">
+              <thead role="rowgroup">
+                <tr role="row">
+                  <th scope="col" role="columnheader">
+                    Правило и сигнал
+                  </th>
+                  <th scope="col" role="columnheader">
+                    Основание
+                  </th>
+                  <th scope="col" role="columnheader">
+                    Набор данных
+                  </th>
+                  <th scope="col" role="columnheader">
+                    Статус
+                  </th>
+                  <th scope="col" role="columnheader">
+                    Проверка
+                  </th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody role="rowgroup">
                 {filtered.slice(start, start + size).map((a) => {
                   const href = '#/signals/' + a.id + (run ? '?run=' + encodeURIComponent(run) : '')
                   return (
-                    <tr key={a.id}>
-                      <td>
+                    <tr key={a.id} role="row">
+                      <td role="cell" className="record-wide" data-label="Правило и сигнал">
                         <a href={href}>
                           <RuleName rule={a.rule} />
                         </a>
                         <small className="mono">#{a.id.slice(0, 8)}</small>
                       </td>
-                      <td>{a.explanation}</td>
-                      <td>
+                      <td role="cell" className="record-wide" data-label="Основание">
+                        {a.explanation}
+                      </td>
+                      <td role="cell" data-label="Набор данных">
                         {a.name} · v{a.revision}
                         <small>{date(a.created_at)}</small>
                       </td>
-                      <td>
+                      <td role="cell" data-label="Статус">
                         <Status status={a.status} />
                       </td>
-                      <td>
+                      <td role="cell" data-label="Проверка">
                         <a href={href} className="link">
-                          Открыть <ArrowUpRight size={15} />
+                          Открыть
                         </a>
                       </td>
                     </tr>
@@ -334,7 +363,7 @@ function Inbox({ run }: { run: string }) {
               </span>
               <div className="row">
                 <button className="compact" disabled={!current} onClick={() => setPage(current - 1)}>
-                  <ChevronLeft size={16} />
+                  <ChevronLeft size={16} aria-hidden="true" />
                   Назад
                 </button>
                 <button
@@ -343,7 +372,7 @@ function Inbox({ run }: { run: string }) {
                   onClick={() => setPage(current + 1)}
                 >
                   Далее
-                  <ChevronRight size={16} />
+                  <ChevronRight size={16} aria-hidden="true" />
                 </button>
               </div>
             </div>

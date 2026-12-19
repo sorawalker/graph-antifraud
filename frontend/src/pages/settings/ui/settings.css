@@ -1,3 +1,7 @@
+.settings-form {
+  max-inline-size: 64rem;
+}
+
 .settings-fieldset,
 .settings-rule {
   min-inline-size: 0;
@@ -6,19 +10,31 @@
   border: 0;
 }
 
-.settings-rule + .settings-rule {
-  border-top: 1px solid var(--line);
-}
-
 .settings-rule legend {
-  margin-bottom: 8px;
+  margin-bottom: var(--space-2);
   padding: 0;
   color: var(--ink);
   font-weight: 700;
 }
 
+.settings-rules,
+.settings-rule,
 .settings-parameters {
   display: grid;
-  gap: 16px;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: var(--space-4);
+}
+
+.settings-rules {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+}
+
+.settings-rule {
+  align-items: end;
+  gap: var(--space-2);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.5rem), 1fr));
+}
+
+.settings-parameters {
+  align-items: end;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
 }

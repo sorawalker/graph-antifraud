@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Filter, FolderOpen, Search } from 'lucide-react'
+import { Search } from 'lucide-react'
 import { useListVersions, type User, type Version } from '@/shared/api'
 import { bytes, date, num } from '@/shared/lib'
 import { Empty, Loading, Notice } from '@/shared/ui'
@@ -26,13 +26,10 @@ function Inventory({ versions, mayEdit }: { versions: Version[]; mayEdit: boolea
     <section className="panel catalog-panel">
       <div className="pad stack">
         <div className="spread">
-          <div className="row">
-            <FolderOpen size={19} aria-hidden="true" />
-            <h2>Инвентаризация</h2>
-          </div>
+          <h2>Инвентаризация</h2>
           {mayEdit && <ImportDatasetLink />}
         </div>
-        <div className="catalog-filters">
+        <div className="catalog-filters catalog-primary-filters">
           <label>
             Поиск
             <span className="catalog-search">
@@ -74,9 +71,7 @@ function Inventory({ versions, mayEdit }: { versions: Version[]; mayEdit: boolea
           </label>
         </div>
         <details className="catalog-filter-details">
-          <summary>
-            <Filter size={15} aria-hidden="true" /> Дополнительные фильтры
-          </summary>
+          <summary>Дополнительные фильтры</summary>
           <div className="catalog-filters">
             <label>
               Категория
@@ -157,7 +152,7 @@ function Inventory({ versions, mayEdit }: { versions: Version[]; mayEdit: boolea
           </div>
         </details>
         <div className="spread">
-          <span className="muted small">
+          <span className="muted small" role="status">
             Версий {num(filtered.length)} из {num(versions.length)} ·{' '}
             {bytes(filtered.reduce((sum, v) => sum + v.bytes, 0))}
           </span>
@@ -181,72 +176,111 @@ function Inventory({ versions, mayEdit }: { versions: Version[]; mayEdit: boolea
       </div>
       {filtered.length ? (
         <>
-          <div className="table-scroll" tabIndex={0} aria-label="Таблица инвентаризации">
-            <table className="catalog-inventory">
-              <thead>
-                <tr>
-                  <th scope="col">Набор и версия</th>
-                  <th scope="col">Формат и размер</th>
-                  <th scope="col">Категория</th>
-                  <th scope="col">Последнее обращение</th>
-                  <th scope="col">Состояние</th>
-                  <th scope="col">Подразделение и владелец</th>
-                  <th scope="col">Создано</th>
-                  <th scope="col">Изменено</th>
-                  <th scope="col">SHA-256</th>
-                  <th scope="col">Проверка строк</th>
-                  <th scope="col">Политика хранения</th>
-                  <th scope="col">Импорт, мс</th>
-                  <th scope="col">Идентификаторы</th>
+          <div className="table-scroll">
+            <table
+              className="records catalog-inventory"
+              role="table"
+              aria-label="Таблица инвентаризации"
+            >
+              <thead role="rowgroup">
+                <tr role="row">
+                  <th scope="col" role="columnheader">
+                    Набор и версия
+                  </th>
+                  <th scope="col" role="columnheader">
+                    Файл и проверка
+                  </th>
+                  <th scope="col" role="columnheader">
+                    Категория и владелец
+                  </th>
+                  <th scope="col" role="columnheader">
+                    Даты
+                  </th>
+                  <th scope="col" role="columnheader">
+                    Политика хранения
+                  </th>
+                  <th scope="col" role="columnheader">
+                    Идентификаторы
+                  </th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody role="rowgroup">
                 {filtered.slice(currentPage * size, (currentPage + 1) * size).map((v) => (
-                  <tr key={v.id}>
-                    <td>
+                  <tr key={v.id} role="row">
+                    <td className="record-wide" role="cell">
                       <VersionRef id={v.id}>
                         <strong>{v.name}</strong>
                       </VersionRef>
                       <small className="muted">
                         Версия {num(v.revision)} · {kinds[v.kind]}
                       </small>
-                    </td>
-                    <td>
-                      <span className="tag">{v.format.toUpperCase()}</span>
-                      <small>{num(v.bytes)} байт</small>
-                      <small className="muted">Gzip {num(v.compressed_bytes)} байт</small>
-                    </td>
-                    <td>{categories[v.category]}</td>
-                    <td>{date(v.accessed_at)}</td>
-                    <td>
                       <span className={v.archived_at ? 'tag warn' : 'tag good'}>
                         {v.archived_at ? 'В архиве' : 'В работе'}
                       </span>
-                      {v.archived_at && <small>{date(v.archived_at)}</small>}
+                      {v.archived_at && <small>Архивировано {date(v.archived_at)}</small>}
                       {v.duplicate_of && (
                         <small>
                           <VersionRef id={v.duplicate_of}>Полный дубликат</VersionRef>
                         </small>
                       )}
                     </td>
-                    <td>
-                      {v.department}
-                      <small className="muted">{v.owner}</small>
+                    <td role="cell" data-label="Файл и проверка">
+                      <span className="tag">{v.format.toUpperCase()}</span>
+                      <small>{num(v.bytes)} байт</small>
+                      <small className="muted">Gzip {num(v.compressed_bytes)} байт</small>
+                      <small>
+                        {num(v.quality.valid)} из {num(v.quality.total)} строк корректны
+                      </small>
+                      <small className="muted">Импорт за {num(v.import_us / 1000, 2)} мс</small>
                     </td>
-                    <td>{date(v.created_at)}</td>
-                    <td>{date(v.modified_at)}</td>
-                    <td className="mono catalog-checksum">{v.sha256}</td>
-                    <td>
-                      {num(v.quality.valid)} из {num(v.quality.total)} корректны
+                    <td role="cell" data-label="Категория и владелец">
+                      {categories[v.category]}
+                      <small>{v.department}</small>
+                      <small className="muted">Владелец {v.owner}</small>
                     </td>
-                    <td>
-                      {num(v.archive_days)} дн. до архива
-                      <small>{num(v.delete_days)} дн. до рассмотрения удаления</small>
+                    <td role="cell" data-label="Даты">
+                      <dl className="catalog-cell-facts">
+                        <div>
+                          <dt>Последнее обращение</dt>
+                          <dd>{date(v.accessed_at)}</dd>
+                        </div>
+                        <div>
+                          <dt>Создано</dt>
+                          <dd>{date(v.created_at)}</dd>
+                        </div>
+                        <div>
+                          <dt>Изменено</dt>
+                          <dd>{date(v.modified_at)}</dd>
+                        </div>
+                      </dl>
                     </td>
-                    <td>{num(v.import_us / 1000, 2)}</td>
-                    <td className="mono catalog-checksum">
-                      {v.id}
-                      <small className="muted">{v.series}</small>
+                    <td role="cell" data-label="Политика хранения">
+                      <dl className="catalog-cell-facts">
+                        <div>
+                          <dt>До архива</dt>
+                          <dd>{num(v.archive_days)} дн.</dd>
+                        </div>
+                        <div>
+                          <dt>До рассмотрения удаления</dt>
+                          <dd>{num(v.delete_days)} дн.</dd>
+                        </div>
+                      </dl>
+                    </td>
+                    <td className="record-wide" role="cell" data-label="Идентификаторы">
+                      <dl className="catalog-cell-facts">
+                        <div>
+                          <dt>SHA-256</dt>
+                          <dd className="mono">{v.sha256}</dd>
+                        </div>
+                        <div>
+                          <dt>Версия</dt>
+                          <dd className="mono">{v.id}</dd>
+                        </div>
+                        <div>
+                          <dt>Серия</dt>
+                          <dd className="mono">{v.series}</dd>
+                        </div>
+                      </dl>
                     </td>
                   </tr>
                 ))}
@@ -283,7 +317,7 @@ function CatalogList({ user, importing }: { user: User; importing: boolean }) {
     <div className="stack">
       <Notice error={versions.error} retry={versions.refetch} />
       {versions.isFetching && !versions.data ? (
-        <Loading />
+        <Loading>Загружаем версии наборов…</Loading>
       ) : (
         <Inventory versions={versions.data ?? []} mayEdit={mayEdit} />
       )}

@@ -1,58 +1,69 @@
-import { GraduationCap, ExternalLink } from 'lucide-react'
+import { ExternalLink } from 'lucide-react'
 import { useGetAuthor } from '@/shared/api'
 import { Loading, Notice } from '@/shared/ui'
 import './author.css'
 
+function ProjectDate({ iso }: { iso: string }) {
+  const day = new Date(iso + 'T00:00:00')
+  if (!iso || Number.isNaN(day.getTime())) return <>Не указано</>
+  return <time dateTime={iso}>{day.toLocaleDateString('ru-RU', { dateStyle: 'long' })}</time>
+}
+
 export default function AuthorPage() {
   const { data, error, refetch } = useGetAuthor()
   if (error) return <Notice error={error} retry={() => void refetch()} />
-  if (!data) return <Loading />
-  function day(iso: string) {
-    return iso ? new Date(iso + 'T00:00:00').toLocaleDateString('ru-RU', { dateStyle: 'long' }) : '—'
-  }
+  if (!data) return <Loading>Загружаем сведения об авторе…</Loading>
+
+  const name = data.name.trim() || 'sorawalker'
+  const initials = name
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => Array.from(part)[0])
+    .join('')
+    .toUpperCase()
   const contact = data.contact || 'https://github.com/sorawalker'
   return (
-    <article className="panel author stack">
-      <div className="row">
-        <span className="subject-icon">
-          <GraduationCap size={28} />
+    <article className="author panel">
+      <section className="author-profile">
+        <span className="author-initials" aria-hidden="true">
+          {initials}
         </span>
-        <div>
-          <h2>{data.name || 'sorawalker'}</h2>
-          <p className="muted">{data.group || 'Учебный проект'}</p>
-        </div>
-      </div>
-      <p>{data.university || 'Финансовый университет при Правительстве Российской Федерации'}</p>
-      <section>
-        <h3>Курсовая работа по дисциплине «Экология данных»</h3>
-        <p>Система выявления мошеннических схем в банке средствами графовой СУБД</p>
+        <h2>{name}</h2>
+        <p className="author-group">{data.group || 'Учебный проект'}</p>
+        <p>{data.university || 'Финансовый университет при Правительстве Российской Федерации'}</p>
       </section>
-      <section>
-        <h3>Опыт работы с технологиями</h3>
-        <p>
-          {data.experience ||
-            'Разработка API на Go и Gin, работа с PostgreSQL, Neo4j и Kafka. Клиент на React и TypeScript.'}
-        </p>
-      </section>
-      <div className="fields">
-        <div>
-          <p className="muted">Начало работы</p>
-          <strong>{day(data.started)}</strong>
-        </div>
-        <div>
-          <p className="muted">Завершение</p>
-          <strong>{day(data.finished)}</strong>
-        </div>
-      </div>
-      <div>
-        <h3>Как связаться</h3>
-        {/^https:\/\//.test(contact) ? (
-          <a href={contact} target="_blank" rel="noopener noreferrer">
-            {contact} <ExternalLink size={15} />
-          </a>
-        ) : (
-          contact
-        )}
+      <div className="author-work">
+        <section>
+          <h2>Работа над «Звеном»</h2>
+          <p>
+            {data.experience ||
+              'Разработал сервер на Go, настроил поиск схем в Neo4j и визуализацию переводов в React.'}
+          </p>
+          <dl className="author-dates">
+            <div>
+              <dt>Начало работы</dt>
+              <dd>
+                <ProjectDate iso={data.started} />
+              </dd>
+            </div>
+            <div>
+              <dt>Завершение</dt>
+              <dd>
+                <ProjectDate iso={data.finished} />
+              </dd>
+            </div>
+          </dl>
+        </section>
+        <section>
+          <h2>Как связаться</h2>
+          {/^https:\/\//.test(contact) ? (
+            <a href={contact} target="_blank" rel="noopener noreferrer">
+              {contact.slice('https://'.length)} <ExternalLink size={16} aria-hidden="true" />
+            </a>
+          ) : (
+            <p>{contact}</p>
+          )}
+        </section>
       </div>
     </article>
   )

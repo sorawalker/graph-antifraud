@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import {
   addTransfer,
   removeTransfer,
@@ -28,6 +28,7 @@ export function TransferDialog({
   onSaved: (id: string) => void
 }) {
   const [confirmed, setConfirmed] = useState(false)
+  const timeHintId = useId()
   const invalidateVersions = useInvalidateVersions()
   const action = remove ? 'Удалить перевод' : transfer ? 'Изменить перевод' : 'Добавить перевод'
   async function save(values: FormData) {
@@ -131,14 +132,20 @@ export function TransferDialog({
               defaultValue={transfer?.currency ?? 'RUB'}
             />
           </label>
-          <label className="full">
-            Время с часовым поясом
-            <input
-              name="occurred_at"
-              required
-              defaultValue={transfer?.occurred_at ?? new Date().toISOString()}
-            />
-          </label>
+          <div className="full">
+            <label>
+              Время с часовым поясом
+              <input
+                name="occurred_at"
+                required
+                aria-describedby={timeHintId}
+                defaultValue={transfer?.occurred_at ?? new Date().toISOString()}
+              />
+            </label>
+            <p className="hint" id={timeHintId}>
+              ISO 8601, например <code>2026-01-15T12:00:00+03:00</code>
+            </p>
+          </div>
           <label>
             Устройство
             <input name="device" maxLength={128} defaultValue={transfer?.device} />
@@ -150,14 +157,16 @@ export function TransferDialog({
         </div>
       )}
       {dirty && (
-        <label className="row catalog-confirm">
-          <input
-            type="checkbox"
-            checked={confirmed}
-            onChange={(event) => setConfirmed(event.target.checked)}
-          />
-          Создать версию только из строк, прошедших проверку
-        </label>
+        <div className="catalog-warning catalog-warning-dirty">
+          <label className="catalog-confirm">
+            <input
+              type="checkbox"
+              checked={confirmed}
+              onChange={(event) => setConfirmed(event.target.checked)}
+            />
+            Создать версию только из строк, прошедших проверку
+          </label>
+        </div>
       )}
     </DatasetForm>
   )

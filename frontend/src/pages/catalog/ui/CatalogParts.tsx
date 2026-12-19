@@ -23,9 +23,9 @@ export function CatalogPager({
         aria-label="Предыдущая страница"
         title="Предыдущая страница"
       >
-        <ChevronLeft size={16} />
+        <ChevronLeft size={16} aria-hidden="true" />
       </button>
-      <span className="small">
+      <span className="small" role="status">
         {page + 1} из {pages}
       </span>
       <button
@@ -36,7 +36,7 @@ export function CatalogPager({
         aria-label="Следующая страница"
         title="Следующая страница"
       >
-        <ChevronRight size={16} />
+        <ChevronRight size={16} aria-hidden="true" />
       </button>
     </nav>
   )

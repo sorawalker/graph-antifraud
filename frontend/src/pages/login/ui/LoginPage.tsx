@@ -1,5 +1,5 @@
-import { useState, type FormEvent } from 'react'
-import { ArrowRight, Eye, EyeOff } from 'lucide-react'
+import { useEffect, useState, type FormEvent } from 'react'
+import { Eye, EyeOff } from 'lucide-react'
 import type { User } from '@/entities/user'
 import { login, register as createAccount, message } from '@/shared/api'
 import { Brand, Notice } from '@/shared/ui'
@@ -11,6 +11,10 @@ export default function LoginPage({ onLogin }: { onLogin: (user: User) => void }
   const [visible, toggle] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const title = register ? 'Регистрация' : 'Вход в систему'
+  useEffect(() => {
+    document.title = title + ' · Звено'
+  }, [title])
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
@@ -35,13 +39,15 @@ export default function LoginPage({ onLogin }: { onLogin: (user: User) => void }
   return (
     <main className="login">
       <section className="entry">
-        <Brand />
+        <header>
+          <Brand />
+        </header>
         <div className="login-box">
-          <h1>{register ? 'Регистрация' : 'Вход в систему'}</h1>
+          <h1>{title}</h1>
           <p>
             {register
-              ? 'Новый пользователь получит роль аналитика.'
-              : 'Анализ банковских переводов и проверка качества данных'}
+              ? 'После регистрации вы получите роль аналитика.'
+              : 'Проверяйте банковские переводы и качество исходных данных.'}
           </p>
           <form onSubmit={submit} className="stack" key={String(register)}>
             <label>
@@ -64,7 +70,8 @@ export default function LoginPage({ onLogin }: { onLogin: (user: User) => void }
                   required
                   maxLength={72}
                   autoComplete={register ? 'new-password' : 'current-password'}
-                  placeholder={register ? 'От 8 до 72 байт' : 'Введите пароль'}
+                  placeholder={register ? 'Придумайте пароль' : 'Введите пароль'}
+                  aria-describedby={register ? 'password-hint' : undefined}
                 />
                 <button
                   className="ghost icon-only"
@@ -72,14 +79,25 @@ export default function LoginPage({ onLogin }: { onLogin: (user: User) => void }
                   aria-label={visible ? 'Скрыть пароль' : 'Показать пароль'}
                   onClick={() => toggle(!visible)}
                 >
-                  {visible ? <EyeOff /> : <Eye />}
+                  {visible ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
                 </button>
               </div>
+              {register && (
+                <p className="hint" id="password-hint">
+                  Например, от 8 до 72 латинских букв и цифр или от 4 до 36 русских букв. Для любых
+                  сочетаний действует ограничение от 8 до 72 байт.
+                </p>
+              )}
             </div>
             <Notice error={error} />
             <button className="primary" type="submit" disabled={busy}>
-              {busy ? 'Подождите…' : register ? 'Создать аккаунт' : 'Войти'}
-              <ArrowRight size={18} />
+              {busy
+                ? register
+                  ? 'Создаём аккаунт…'
+                  : 'Входим…'
+                : register
+                  ? 'Создать аккаунт'
+                  : 'Войти'}
             </button>
           </form>
           <p className="switch-mode">

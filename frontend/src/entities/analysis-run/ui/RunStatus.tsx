@@ -9,7 +9,7 @@ export function RunStatus({ status }: { status: Run['status'] }) {
   const Icon = icons[status]
   return (
     <span className={'tag ' + styles[status]}>
-      <Icon size={14} className={status === 'running' ? 'spin' : ''} />
+      <Icon size={14} className={status === 'running' ? 'spin' : ''} aria-hidden="true" />
       {runStatusLabels[status]}
     </span>
   )

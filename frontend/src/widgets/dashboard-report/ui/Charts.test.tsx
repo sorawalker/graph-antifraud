@@ -29,6 +29,15 @@ it('can group storage by department without changing a department named after a 
     />,
   )
   expect(screen.getByText('Учебные')).toBeTruthy()
+  const bar = screen.getByRole('meter')
+  expect(bar.getAttribute('value')).toBe('2000')
+  expect(bar.getAttribute('max')).toBe('2000')
+  expect(bar.getAttribute('aria-valuetext')).toMatch(/2\sкБ.*100\s%/)
   fireEvent.change(screen.getByLabelText('Группировать объём'), { target: { value: 'by_department' } })
   expect(screen.getByText('training')).toBeTruthy()
+})
+it('explains an empty distribution without drawing a scale for zero bytes', () => {
+  render(<BreakdownChart report={{ bytes: 0, by_category: [] } as unknown as EcologyReport} />)
+  expect(screen.getByText('Нет сохранённых файлов')).toBeTruthy()
+  expect(screen.queryByRole('meter')).toBeNull()
 })

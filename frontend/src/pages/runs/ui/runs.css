@@ -1,24 +1,48 @@
-.run-table td {
-  min-width: 127px;
-  vertical-align: top;
+.run-toolbar,
+.run-controls {
+  align-items: flex-end;
 }
-.run-table td:first-child {
-  min-width: 175px;
-  max-width: 300px;
+
+.run-controls label {
+  min-width: 9rem;
+}
+
+.run-table td {
+  vertical-align: top;
   overflow-wrap: anywhere;
 }
+
+@container (width > 42rem) {
+  .run-table td:nth-child(1),
+  .run-table td:nth-child(3),
+  .run-table td:nth-child(4) {
+    width: 21%;
+  }
+}
+
 .run-table small {
   display: block;
   color: var(--muted);
-  margin: 4px 0;
+  margin-block-start: var(--space-1);
 }
+
 .run-table .run-error {
   color: var(--red);
-  max-width: 250px;
+  max-width: 30ch;
 }
-.run-table details {
-  font-size: 12px;
-}
+
 .run-table summary {
-  font-size: 12px;
+  max-width: max-content;
+}
+
+.run-table td > a {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+@media (max-width: 960px), (pointer: coarse) {
+  .run-table td > a {
+    min-height: 44px;
+  }
 }

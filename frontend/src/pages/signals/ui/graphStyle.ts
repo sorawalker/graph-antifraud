@@ -1,5 +1,12 @@
 import type { StylesheetJson } from 'cytoscape'
 
+export const graphColors = {
+  account: '#637c9d',
+  transfer: '#536f96',
+  association: '#4e6fa5',
+  chosen: '#1d51bb',
+}
+
 export const graphStyle: StylesheetJson = [
   {
     selector: 'node',
@@ -8,7 +15,7 @@ export const graphStyle: StylesheetJson = [
       width: 108,
       height: 35,
       'background-color': '#ffffff',
-      'border-color': '#a7b8cc',
+      'border-color': graphColors.account,
       'border-width': 1.4,
       label: 'data(label)',
       'font-family': 'Manrope Variable, sans-serif',
@@ -32,7 +39,7 @@ export const graphStyle: StylesheetJson = [
       height: 38,
       'text-max-width': '120px',
       'background-color': '#e9f1ff',
-      'border-color': '#7a9cd8',
+      'border-color': graphColors.association,
       color: '#234f9c',
     },
   },
@@ -45,9 +52,9 @@ export const graphStyle: StylesheetJson = [
     style: {
       'curve-style': 'bezier',
       'control-point-step-size': 42,
-      'line-color': '#5c779c',
+      'line-color': graphColors.transfer,
       'target-arrow-shape': 'triangle',
-      'target-arrow-color': '#5c779c',
+      'target-arrow-color': graphColors.transfer,
       'target-distance-from-node': 2,
       'arrow-scale': 1.12,
       width: 1.7,
@@ -73,8 +80,8 @@ export const graphStyle: StylesheetJson = [
     style: {
       'curve-style': 'straight',
       'line-style': 'dashed',
-      'line-color': '#6d96d3',
-      width: 1.35,
+      'line-color': graphColors.association,
+      width: 1.7,
       events: 'no',
     },
   },
@@ -86,8 +93,8 @@ export const graphStyle: StylesheetJson = [
     selector: 'edge.transfer.chosen',
     style: {
       width: 3.2,
-      'line-color': '#1d51bb',
-      'target-arrow-color': '#1d51bb',
+      'line-color': graphColors.chosen,
+      'target-arrow-color': graphColors.chosen,
       'text-background-color': '#e6efff',
       color: '#103b92',
       'min-zoomed-font-size': 0,
@@ -98,7 +105,7 @@ export const graphStyle: StylesheetJson = [
   {
     selector: 'node.chosen-end',
     style: {
-      'border-color': '#1d51bb',
+      'border-color': graphColors.chosen,
       'border-width': 2,
     },
   },

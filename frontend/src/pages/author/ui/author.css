@@ -1,26 +1,85 @@
 .author {
-  padding: 30px;
-  max-width: 780px;
-  line-height: 1.75;
-  gap: 22px;
-  overflow-wrap: anywhere;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 60rem;
+  color: var(--muted);
+  line-height: 1.65;
+  text-wrap: pretty;
 }
-.author .row {
-  gap: 16px;
+.author :is(h2, dd) {
+  color: var(--ink);
 }
-.author p {
-  color: #4d5e79;
+.author-profile,
+.author-work {
+  padding: var(--panel-pad);
 }
-.author .subject-icon {
-  width: 50px;
-  height: 50px;
-  border-radius: 13px;
+.author-profile {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  text-align: center;
+  border-bottom: 1px solid var(--line);
 }
-.author h3 {
-  margin-bottom: 5px;
+.author-initials {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  width: 4.5rem;
+  height: 4.5rem;
+  background: var(--brand-soft);
+  color: var(--brand-hover);
+  font-size: 1.625rem;
+  font-weight: 800;
+  margin-bottom: var(--space-4);
 }
-@media (max-width: 620px) {
+.author-profile h2 {
+  font-size: 1.375rem;
+  max-width: 22ch;
+}
+.author-group {
+  margin: var(--space-1) 0 var(--space-4);
+  color: var(--ink);
+  font-weight: 650;
+}
+.author-work a {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+}
+.author-work section + section {
+  border-top: 1px solid var(--line);
+  padding-top: var(--space-6);
+  margin-top: var(--space-6);
+}
+.author-work p {
+  margin-top: var(--space-2);
+  max-width: 66ch;
+}
+.author-dates {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+}
+.author-dates dd {
+  font-weight: 700;
+}
+@media (min-width: 47rem) {
   .author {
-    padding: 18px;
+    grid-template-columns: minmax(14rem, 1fr) minmax(0, 1.4fr);
+  }
+  .author-profile,
+  .author-work {
+    padding: clamp(24px, 2.5vw, 40px);
+  }
+  .author-profile {
+    justify-content: center;
+    border-bottom: 0;
+    border-right: 1px solid var(--line);
+  }
+  .author-initials {
+    width: 5.25rem;
+    height: 5.25rem;
   }
 }

@@ -1,33 +1,24 @@
-.recent th:first-child,
-.recent td:first-child {
-  padding-left: 22px;
+.recent-heading {
+  padding: var(--space-4) var(--panel-pad);
 }
-.recent td:not(:first-child) {
-  white-space: nowrap;
-}
-.recent td:first-child {
-  overflow-wrap: anywhere;
-  min-width: 145px;
-}
-.recent td:nth-child(2) {
-  max-width: 180px;
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-@media (max-width: 740px) {
-  .recent tr > :nth-child(2),
-  .recent tr > :nth-child(3) {
-    display: none;
+@container (width > 42rem) {
+  .recent :is(th, td):first-child {
+    width: 30%;
+    padding-inline-start: var(--panel-pad);
+  }
+  .recent :is(th, td):last-child {
+    text-align: right;
+    padding-inline-end: var(--panel-pad);
+  }
+  .recent td:nth-child(2) {
+    max-width: 12rem;
   }
 }
-@media (max-width: 540px) {
-  .recent th:nth-child(4),
-  .recent tr:has(td:last-child a) td:nth-child(4),
-  .recent tr:not(:has(td:last-child a)) td:last-child {
-    display: none;
+@container (max-width: 42rem) {
+  .recent tbody tr {
+    gap: var(--space-1) var(--space-3);
   }
-  .recent td:first-child {
-    min-width: 0;
-    padding-inline: 16px 4px;
+  .recent .record-wide a {
+    font-weight: 750;
   }
 }

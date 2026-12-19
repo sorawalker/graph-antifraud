@@ -1,0 +1,4 @@
+.analysis-field {
+  display: grid;
+  gap: var(--space-1);
+}

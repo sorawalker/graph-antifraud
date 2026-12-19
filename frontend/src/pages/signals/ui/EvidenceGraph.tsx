@@ -4,7 +4,7 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import type { Alert, Rule, Transfer } from '@/shared/api'
 import { amount } from '@/shared/lib'
 import { graphPositions, projectGraph, transferId } from '../model/graph'
-import { graphStyle } from './graphStyle'
+import { graphColors, graphStyle } from './graphStyle'
 import './graph.css'
 
 type Props = {
@@ -103,16 +103,18 @@ export default function EvidenceGraph({ rule, sharedBy, transfers, selected, onS
   }, [data, selected])
 
   const selectedTransfer = transfers.find((transfer) => transfer.id === selected)
-  const sharedLabel =
-    data.shared?.kind === 'device' ? 'Общее устройство' : 'Общий IP-адрес и счёт получателя'
 
   return (
     <section className="panel evidence-graph" aria-labelledby={titleId}>
       <header className="evidence-graph__header">
         <h2 id={titleId}>Граф доказательств</h2>
         <p>
-          Счета <strong>{data.accounts.length}</strong>
-          <span aria-hidden="true">·</span>Переводы <strong>{transfers.length}</strong>
+          <span>
+            Счета <strong>{data.accounts.length}</strong>
+          </span>
+          <span>
+            Переводы <strong>{transfers.length}</strong>
+          </span>
         </p>
       </header>
       {transfers.length === 0 ? (
@@ -163,20 +165,39 @@ export default function EvidenceGraph({ rule, sharedBy, transfers, selected, onS
           <div className="evidence-graph__meta">
             <ul className="evidence-graph__legend" aria-label="Условные обозначения">
               <li>
-                <span className="evidence-graph__account-key" aria-hidden="true" />
+                <span
+                  className="evidence-graph__account-key"
+                  style={{ borderColor: graphColors.account }}
+                  aria-hidden="true"
+                />
                 Счёт
               </li>
               <li>
-                <ArrowRight size={17} aria-hidden="true" />
+                <ArrowRight size={17} color={graphColors.transfer} aria-hidden="true" />
                 Перевод
+              </li>
+              <li>
+                <ArrowRight size={17} color={graphColors.chosen} strokeWidth={3} aria-hidden="true" />
+                Выбранный перевод
               </li>
               {data.shared && (
                 <li>
                   <span
-                    className={`evidence-graph__shared-key evidence-graph__shared-key--${data.shared.kind}`}
+                    className="evidence-graph__shared-key"
+                    style={{ borderColor: graphColors.association }}
                     aria-hidden="true"
                   />
-                  {sharedLabel}
+                  {data.shared.kind === 'device' ? 'Общее устройство' : 'Общий IP-адрес'}
+                </li>
+              )}
+              {data.shared?.kind === 'ip' && (
+                <li>
+                  <span
+                    className="evidence-graph__shared-key evidence-graph__shared-key--recipient"
+                    style={{ borderColor: graphColors.association }}
+                    aria-hidden="true"
+                  />
+                  Общий счёт получателя
                 </li>
               )}
             </ul>
@@ -232,9 +253,9 @@ export default function EvidenceGraph({ rule, sharedBy, transfers, selected, onS
                 ))}
               </select>
             </label>
-            <p className="evidence-graph__accessible" id={helpId}>
-              Для выбора операции используйте поле «Перевод на графе». Стрелки перемещают граф, клавиши
-              плюс и минус меняют масштаб. Home вписывает весь граф в область.
+            <p className="evidence-graph__help muted small" id={helpId}>
+              Перевод можно выбрать в списке. В области графа используйте стрелки для перемещения,{' '}
+              <kbd>+</kbd> и <kbd>-</kbd> для масштаба, <kbd>Home</kbd> для показа всего графа.
             </p>
           </div>
         </>

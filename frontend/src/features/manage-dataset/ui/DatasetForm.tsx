@@ -43,11 +43,11 @@ export function DatasetForm({
   return (
     <Modal title={title} onClose={onClose} busy={busy} wide={wide}>
       <form className="stack" onSubmit={send} aria-busy={busy}>
-        <Notice error={error} />
         <fieldset className="stack catalog-fieldset" disabled={busy}>
           {children}
         </fieldset>
-        <div className="actions">
+        <Notice error={error} />
+        <div className="actions catalog-form-actions">
           <button type="button" onClick={onClose} disabled={busy}>
             Отмена
           </button>

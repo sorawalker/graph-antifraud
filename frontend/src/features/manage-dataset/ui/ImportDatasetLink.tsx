@@ -9,7 +9,7 @@ export function ImportDatasetLink({
 }) {
   return (
     <a className={primary ? 'button primary' : 'button'} href="#/catalog/import">
-      <ArrowDownToLine size={17} /> {children}
+      <ArrowDownToLine size={17} aria-hidden="true" /> {children}
     </a>
   )
 }

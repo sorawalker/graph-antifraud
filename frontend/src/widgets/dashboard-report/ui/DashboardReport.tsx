@@ -1,14 +1,5 @@
 import { type ReactNode, useState } from 'react'
-import {
-  ArrowUpRight,
-  Database,
-  Download,
-  FileCheck2,
-  Leaf,
-  RefreshCw,
-  ScrollText,
-  ShieldAlert,
-} from 'lucide-react'
+import { Download, RefreshCw } from 'lucide-react'
 import { ImportDatasetLink } from '@/features/manage-dataset'
 import { type Dashboard, download, exportDashboardFile } from '@/shared/api'
 import { date, bytes, num } from '@/shared/lib'
@@ -19,57 +10,32 @@ import './dashboard-report.css'
 function OverviewStats({ data: d }: { data: Dashboard }) {
   const r = d.report
   return (
-    <section className="stats" aria-label="Сводные показатели">
-      <a className="stat score-stat panel" href="#/ecology">
-        <div>
-          <span className="row">
-            <Leaf size={17} />
-            Экоиндекс
-          </span>
-          <strong>
-            {r.score === null ? '—' : num(r.score, 1)} <small>/ 100</small>
-          </strong>
-          <p>
-            {r.score === null ? 'Нет оценки' : 'Разбор индекса'} <ArrowUpRight size={14} />
-          </p>
-        </div>
-        <svg viewBox="0 0 42 42" aria-hidden="true">
-          <circle cx="21" cy="21" r="16" stroke="#516be2" />
-          <circle
-            cx="21"
-            cy="21"
-            r="16"
-            stroke="#abf7df"
-            pathLength={100}
-            strokeDasharray={`${r.score ?? 0} 100`}
-            strokeLinecap="round"
-            transform="rotate(-90 21 21)"
-          />
-        </svg>
+    <section className="stats panel" aria-label="Сводные показатели">
+      <a className="stat" href="#/signals">
+        <span>Сигналы</span>
+        <strong>{num(d.alerts)}</strong>
+        <p>Подтверждено · {num(d.confirmed)}</p>
       </a>
-      <a className="panel stat" href="#/catalog">
-        <span className="row">
-          <Database size={17} />
-          Наборы данных
-        </span>
+      <a className="stat" href="#/catalog">
+        <span>Наборы данных</span>
         <strong>{num(r.objects)}</strong>
-        <p>{bytes(r.bytes)} исходных файлов</p>
+        <p>Исходники · {bytes(r.bytes)}</p>
       </a>
-      <a className="panel stat" href="#/ecology">
-        <span className="row">
-          <FileCheck2 size={17} />
-          Операции
-        </span>
+      <a className="stat" href="#/ecology">
+        <span>Операции</span>
         <strong>{num(r.quality.total)}</strong>
         <p>Прошли проверку · {num(r.quality.valid)}</p>
       </a>
-      <a className="panel stat" href="#/signals">
-        <span className="row">
-          <ShieldAlert size={17} />
-          Сигналы
-        </span>
-        <strong>{num(d.alerts)}</strong>
-        <p>Подтверждено · {num(d.confirmed)}</p>
+      <a className="stat score-stat" href="#/ecology">
+        <span>Экоиндекс</span>
+        {r.score === null ? (
+          <strong className="unrated">Нет оценки</strong>
+        ) : (
+          <strong>
+            {num(r.score, 1)} <small>из 100</small>
+          </strong>
+        )}
+        <p>Состав индекса</p>
       </a>
     </section>
   )
@@ -117,7 +83,7 @@ export function DashboardReport({
           >
             <RefreshCw className={loading ? 'spin' : ''} size={16} />
           </button>
-          {date(data.at)}
+          <span>На {date(data.at)}</span>
         </div>
         <div className="row">
           {actions ?? (
@@ -151,14 +117,11 @@ export function DashboardReport({
           {children}
         </>
       )}
-      <div className="inventory-meta">
-        <span>
-          <ScrollText size={15} /> PostgreSQL · {bytes(data.postgres_bytes)}
-        </span>
+      <footer className="inventory-meta">
         <span>Узлы · {num(data.nodes)}</span>
         <span>Связи · {num(data.edges)}</span>
         <span>Пользователи · {num(data.users)}</span>
-      </div>
+      </footer>
     </div>
   )
 }

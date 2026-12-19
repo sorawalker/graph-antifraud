@@ -43,7 +43,7 @@ export function RestoreResult({ id, report }: { id: string; report: RestoreRepor
       {!!Object.keys(report.rows).length && (
         <details>
           <summary>Записи по таблицам</summary>
-          <dl className="backups-restore-metrics">
+          <dl className="backups-restore-metrics backups-restore-metrics--rows">
             {Object.entries(report.rows).map(([table, count]) => (
               <div key={table}>
                 <dt>{reportRows[table] ?? table}</dt>

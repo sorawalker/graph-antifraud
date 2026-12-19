@@ -1,15 +1,40 @@
-.catalog-confirm {
-  background: var(--bg);
-  padding: 12px;
-  border-radius: 9px;
-}
-.catalog-confirm input {
-  flex: 0 0 auto;
-}
-
 .catalog-fieldset {
   border: 0;
   padding: 0;
   margin: 0;
   min-width: 0;
+}
+.catalog-fieldset > .fields + .fields,
+.catalog-form-actions {
+  border-top: 1px solid var(--line);
+  padding-top: var(--space-4);
+}
+.catalog-fieldset input[readonly] {
+  background: var(--bg);
+}
+.catalog-warning {
+  background: var(--bg);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-control);
+}
+.catalog-warning p {
+  margin-bottom: var(--space-2);
+}
+.catalog-warning-dirty {
+  background: var(--amber-soft);
+  color: var(--amber);
+}
+.catalog-warning-danger {
+  background: var(--red-soft);
+  color: var(--red);
+}
+.catalog-confirm {
+  flex-direction: row;
+  align-items: center;
+  min-height: 44px;
+  color: inherit;
+  cursor: pointer;
+}
+.catalog-confirm input {
+  cursor: inherit;
 }

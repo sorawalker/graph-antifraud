@@ -74,21 +74,23 @@ export function LifecycleDialog({
       <p>
         <strong>{version.name}</strong> · версия {version.revision}
       </p>
-      <p>
-        {remove
-          ? 'Исходный файл, операции и результаты анализа этой версии будут удалены без возможности отмены.'
-          : archived
-            ? 'Версия снова будет доступна для редактирования и запуска анализа.'
-            : 'Версия будет доступна для просмотра. Редактирование и новые запуски анализа станут недоступны.'}
-      </p>
-      <label className="row catalog-confirm">
-        <input
-          type="checkbox"
-          checked={confirmed}
-          onChange={(event) => setConfirmed(event.target.checked)}
-        />
-        {remove ? 'Подтверждаю удаление и потерю результатов' : 'Подтверждаю действие с архивом'}
-      </label>
+      <div className={remove ? 'catalog-warning catalog-warning-danger' : 'catalog-warning'}>
+        <p>
+          {remove
+            ? 'Исходный файл, операции и результаты анализа этой версии будут удалены без возможности отмены.'
+            : archived
+              ? 'Версия снова будет доступна для редактирования и запуска анализа.'
+              : 'Версия будет доступна для просмотра. Редактирование и новые запуски анализа станут недоступны.'}
+        </p>
+        <label className="catalog-confirm">
+          <input
+            type="checkbox"
+            checked={confirmed}
+            onChange={(event) => setConfirmed(event.target.checked)}
+          />
+          {remove ? 'Подтверждаю удаление и потерю результатов' : 'Подтверждаю действие с архивом'}
+        </label>
+      </div>
     </DatasetForm>
   )
 }

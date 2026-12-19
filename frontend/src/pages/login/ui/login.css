@@ -1,9 +1,9 @@
 .login {
   display: grid;
-  grid-template-columns: 1fr 1.08fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
   min-height: 100dvh;
   padding: 18px;
-  background: white;
+  background: var(--surface);
 }
 .entry,
 .auth-example {
@@ -12,55 +12,55 @@
   justify-content: space-between;
 }
 .entry {
+  min-width: 0;
   padding: 34px clamp(36px, 5.2vw, 104px) 25px;
 }
 .login-box {
   width: 100%;
-  max-width: 382px;
+  max-width: 400px;
   align-self: center;
   margin: 54px auto;
 }
 .login-box h1 {
-  font-size: 36px;
+  font-size: 2.25rem;
   font-weight: 800;
-  letter-spacing: -0.046em;
+  letter-spacing: -0.035em;
 }
 .login-box > p {
   color: var(--muted);
   line-height: 1.65;
   margin-top: 11px;
-  font-size: 15px;
+  font-size: 1rem;
   max-width: 360px;
 }
 .login-box form {
-  padding: 33px 0 12px;
-  gap: 21px;
+  padding: 32px 0 var(--space-3);
+  gap: var(--space-5);
 }
 .login-box label {
   gap: 9px;
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .login-box input[name] {
   padding: 13px 15px;
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   min-height: 50px;
 }
 .login-box button.primary {
-  font-size: 15px;
+  font-size: 0.9375rem;
   min-height: 50px;
   margin-top: 4px;
-  border-radius: 10px;
 }
 .password {
   position: relative;
   margin-top: 9px;
 }
 .password input[name] {
-  padding-right: 50px;
+  padding-right: 54px;
 }
 .password button {
   position: absolute;
-  right: 6px;
+  right: 4px;
   top: 50%;
   transform: translateY(-50%);
 }
@@ -69,36 +69,26 @@
 }
 .login-box .switch-mode {
   text-align: center;
-  font-size: 14px;
+  font-size: 0.875rem;
   margin: 14px auto 0;
 }
 .entry footer {
-  font-size: 12px;
+  font-size: 0.8125rem;
   color: var(--muted);
 }
 .auth-example {
   position: relative;
   overflow: hidden;
-  border-radius: 24px;
+  border-radius: var(--radius-panel);
   padding: clamp(32px, 4vw, 70px);
   isolation: isolate;
-  color: #fff;
-  background: radial-gradient(ellipse at 70% 22%, #365eee 0%, #1d44c2 48%, #112980 100%);
+  color: var(--surface);
+  background: var(--brand-hover);
 }
 .example-top {
-  font-size: 14px;
-  color: #e2efff;
-  display: flex;
-  align-items: center;
-  gap: 11px;
+  font-size: 0.875rem;
+  color: var(--brand-soft);
   font-weight: 650;
-}
-.example-signal {
-  width: 9px;
-  height: 9px;
-  background: #affde0;
-  box-shadow: 0 0 0 5px #adf6dc25;
-  border-radius: 100%;
 }
 .example-graph {
   align-self: center;
@@ -112,13 +102,13 @@
   width: min(100%, 490px);
 }
 .example-note h2 {
-  font-size: clamp(22px, 2.3vw, 34px);
-  letter-spacing: -0.042em;
+  font-size: 2rem;
+  letter-spacing: -0.03em;
 }
 .example-note p {
-  font-size: clamp(14px, 1.15vw, 17px);
+  font-size: 1rem;
   line-height: 1.7;
-  color: #deebff;
+  color: var(--brand-soft);
   margin-top: 12px;
 }
 @media (max-width: 880px) {
@@ -134,7 +124,7 @@
     padding: 30px clamp(20px, 7vw, 72px);
   }
   .login-box h1 {
-    font-size: 30px;
+    font-size: 1.875rem;
   }
 }
 @media (max-width: 620px) {
@@ -147,8 +137,5 @@
   height: 43px;
 }
 .entry .brand span {
-  font-size: 25px;
-}
-.entry .brand small {
-  font-size: 12px;
+  font-size: 1.5625rem;
 }

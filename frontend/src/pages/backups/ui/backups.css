@@ -2,45 +2,49 @@
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
-  gap: 12px;
+  gap: var(--space-3);
 }
 
 .backups-form-row label {
   flex: 1;
-  min-width: min(100%, 190px);
-  max-width: 320px;
+  min-width: min(100%, 13rem);
+  max-width: 20rem;
+}
+
+.backups-identity {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .backups-checksum {
-  width: min(34ch, 100%);
-  margin-top: 6px;
+  max-inline-size: 34ch;
+  margin-top: var(--space-1);
   color: var(--muted);
+  overflow-wrap: anywhere;
 }
 
 .backups-restore-metrics {
   display: grid;
-  gap: 12px;
-  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
   margin: 0;
+  border-block: 1px solid var(--line);
 }
 
 .backups-restore-metrics div {
-  padding: 12px;
-  border-radius: 9px;
-  background: var(--bg);
+  padding: var(--space-2) var(--space-3);
 }
 
 .backups-restore-metrics dt {
   color: var(--muted);
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 
 .backups-restore-metrics dd {
-  margin: 2px 0 0;
-  font-size: 20px;
+  margin: var(--space-1) 0 0;
+  font-size: 1.25rem;
   font-weight: 700;
 }
 
-details > .backups-restore-metrics {
-  margin-top: 10px;
+.backups-restore-metrics--rows {
+  margin-top: var(--space-2);
 }

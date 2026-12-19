@@ -1,4 +1,4 @@
-import { ArrowRight, Lightbulb } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 import {
   type Dashboard,
   type EcologyReport,
@@ -31,7 +31,7 @@ function Quality({ data: d }: { data: Dashboard }) {
         ['Повторные операции', pct(r.operation_duplicate_share)],
         ['Резервные наборы', pct(r.backup_share)],
         ['Производные версии', pct(r.derived_share)],
-        ['Сжатие gzip', r.compression_ratio === null ? '—' : num(r.compression_ratio) + '×'],
+        ['Сжатие gzip', r.compression_ratio === null ? 'Нет оценки' : num(r.compression_ratio) + '×'],
       ],
     },
     {
@@ -88,8 +88,8 @@ function Quality({ data: d }: { data: Dashboard }) {
         ))}
       </div>
       <p className="muted small">
-        Из 100 вычитается сумма долей с учётом весов. Объём сам по себе не снижает индекс. Подозрительные
-        операции с корректными полями не входят в долю дефектов.
+        Индекс равен 100 минус сумма взвешенных долей в процентах. Объём файлов сам по себе не снижает
+        индекс. Сигнал по корректно заполненной операции не считается дефектом.
       </p>
     </section>
   )
@@ -114,30 +114,46 @@ function Costs({ data: d }: { data: Dashboard }) {
         </p>
       </div>
       <div className="table-scroll">
-        <table className="costs">
-          <thead>
-            <tr>
-              <th>Группа</th>
-              <th>Объём</th>
-              <th>Стоимость, ₽</th>
-              <th>Энергия, кВт·ч</th>
+        <table className="records costs" role="table" aria-label="Расходы на хранение за месяц">
+          <thead role="rowgroup">
+            <tr role="row">
+              <th scope="col" role="columnheader">
+                Группа
+              </th>
+              <th scope="col" role="columnheader">
+                Объём
+              </th>
+              <th scope="col" role="columnheader">
+                Стоимость, ₽
+              </th>
+              <th scope="col" role="columnheader">
+                Энергия, кВт·ч
+              </th>
             </tr>
           </thead>
-          <tbody>
+          <tbody role="rowgroup">
             {rows.map(([name, e]) => (
-              <tr key={name}>
-                <td>{name}</td>
-                <td>{bytes(e.bytes)}</td>
-                <td>{estimateText(e.rub_per_month)}</td>
-                <td>{estimateText(e.kwh_per_month)}</td>
+              <tr role="row" key={name}>
+                <th role="rowheader" scope="row" className="record-wide">
+                  {name}
+                </th>
+                <td role="cell" data-label="Объём">
+                  {bytes(e.bytes)}
+                </td>
+                <td role="cell" data-label="Стоимость, ₽">
+                  {estimateText(e.rub_per_month)}
+                </td>
+                <td role="cell" data-label="Энергия, кВт·ч">
+                  {estimateText(e.kwh_per_month)}
+                </td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
       <p className="pad small muted">
-        За основу взят размер исходных файлов в десятичных ГБ. Неактивные и избыточные данные могут
-        пересекаться. Расчёт не включает накладные расходы хранилищ.
+        Расчёт учитывает только исходные файлы в десятичных ГБ. Неактивные и избыточные данные могут
+        пересекаться. База PostgreSQL занимает {bytes(d.postgres_bytes)} и в расчёт не входит.
       </p>
     </section>
   )
@@ -149,10 +165,7 @@ function Recommendations({ report: r }: { report: EcologyReport }) {
   ]
   return (
     <section className="panel pad stack">
-      <h2 className="row">
-        <Lightbulb size={20} />
-        Рекомендации
-      </h2>
+      <h2>Рекомендации</h2>
       {!r.recommendations.length ? (
         <p className="muted">У текущих наборов нет выявленных проблем хранения или качества.</p>
       ) : (
@@ -186,26 +199,40 @@ function Recommendations({ report: r }: { report: EcologyReport }) {
       )}
       {candidates.length > 0 && (
         <div className="table-scroll">
-          <table>
-            <thead>
-              <tr>
-                <th>Кандидат</th>
-                <th>Действие</th>
-                <th>Возраст, дней</th>
-                <th>Можно освободить</th>
+          <table className="records" role="table" aria-label="Кандидаты на архивирование и удаление">
+            <thead role="rowgroup">
+              <tr role="row">
+                <th scope="col" role="columnheader">
+                  Кандидат
+                </th>
+                <th scope="col" role="columnheader">
+                  Действие
+                </th>
+                <th scope="col" role="columnheader">
+                  Возраст, дней
+                </th>
+                <th scope="col" role="columnheader">
+                  Можно освободить
+                </th>
               </tr>
             </thead>
-            <tbody>
+            <tbody role="rowgroup">
               {candidates.map((c) => (
-                <tr key={c.id}>
-                  <td>
+                <tr key={c.id} role="row">
+                  <td role="cell" className="record-wide" data-label="Кандидат">
                     <a href={'#/catalog/' + c.id}>
                       {c.name} · {c.id.slice(0, 6)}
                     </a>
                   </td>
-                  <td>{c.action}</td>
-                  <td>{num(c.age_days)}</td>
-                  <td>{bytes(c.savings.bytes)}</td>
+                  <td role="cell" data-label="Действие">
+                    {c.action}
+                  </td>
+                  <td role="cell" data-label="Возраст, дней">
+                    {num(c.age_days)}
+                  </td>
+                  <td role="cell" data-label="Можно освободить">
+                    {bytes(c.savings.bytes)}
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -220,17 +247,21 @@ export default function EcologyPage({ user }: { user: User }) {
   const { data, error, isFetching, refetch } = useGetDashboard()
   const refresh = () => void refetch()
   if (error) return <Notice error={error} retry={refresh} />
-  if (!data) return <Loading />
+  if (!data) return <Loading>Загружаем отчёт о качестве данных…</Loading>
   return (
     <DashboardReport
       data={data}
       loading={isFetching}
       refresh={refresh}
       editable={user.role !== 'auditor'}
-      beforeCharts={<Quality data={data} />}
+      beforeCharts={
+        <>
+          <Quality data={data} />
+          <Recommendations report={data.report} />
+        </>
+      }
     >
       <Costs data={data} />
-      <Recommendations report={data.report} />
     </DashboardReport>
   )
 }
