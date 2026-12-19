@@ -16,9 +16,9 @@ logs:
 lint fmt test:
 	$(MAKE) -C backend $@
 
-check: lint test
+check: init lint test
 	sh dev/test-init.sh
-	docker compose config --no-env-resolution --quiet
+	docker compose config --quiet
 	docker compose -f compose.integration.yaml config --quiet
 
 test-integration:
