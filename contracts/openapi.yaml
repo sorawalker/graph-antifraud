@@ -1,12 +1,34 @@
-openapi: 3.0.3
+openapi: 3.1.0
 info:
   title: Graph Antifraud
   version: 0.1.0
+  description: |
+    Локальный API для каталога синтетических переводов, графового анализа и управления хранением.
+
+    Операции чтения доступны всем вошедшим пользователям. Роль `analyst` также
+    позволяет управлять наборами, запускать анализ и принимать решения по сигналам.
+    Роль `auditor` дополнительно открывает журнал аудита. Роль `admin` даёт доступ
+    ко всем операциям, включая пользователей, архивирование, удаление,
+    настройки и резервные копии.
+
+    Изменяющие запросы с чужого origin могут получить 403. Лимит тела запроса
+    составляет 32 КиБ, а для импорта — 5 МиБ плюс 64 КиБ на multipart-обвязку.
+    При слишком большом объявленном размере сервер отвечает 413.
+servers:
+  - url: http://127.0.0.1:{port}
+    description: Локальный сервер
+    variables:
+      port:
+        default: '5310'
+        description: Порт API из настройки API_PORT
+security:
+  - sessionCookie: []
 paths:
   /api/health:
     get:
       operationId: health
       summary: Проверить доступность процесса API
+      security: []
       responses:
         '200':
           description: Процесс отвечает на HTTP-запросы
@@ -16,6 +38,1098 @@ paths:
                 type: object
                 required: [status]
                 properties:
-                  status:
-                    type: string
-                    enum: [ok]
+                  status: {const: ok}
+  /api/register:
+    post:
+      operationId: register
+      summary: Зарегистрировать аналитика и открыть сессию
+      description: Пароль должен содержать от 8 до 72 байт. Логин admin зарезервирован.
+      security: []
+      requestBody: {$ref: '#/components/requestBodies/Credentials'}
+      responses:
+        '201':
+          description: Пользователь зарегистрирован, браузер получает cookie сессии
+          headers:
+            Set-Cookie: {$ref: '#/components/headers/SessionStarted'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/User'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '413': {$ref: '#/components/responses/TooLarge'}
+        '500': {$ref: '#/components/responses/InternalError'}
+  /api/login:
+    post:
+      operationId: login
+      summary: Войти и открыть сессию
+      security: []
+      requestBody: {$ref: '#/components/requestBodies/Credentials'}
+      responses:
+        '200':
+          description: Вход выполнен, браузер получает новую cookie сессии
+          headers:
+            Set-Cookie: {$ref: '#/components/headers/SessionStarted'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/User'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401':
+          description: Неверный логин или пароль
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '413': {$ref: '#/components/responses/TooLarge'}
+        '500': {$ref: '#/components/responses/InternalError'}
+  /api/logout:
+    post:
+      operationId: logout
+      summary: Закрыть текущую сессию
+      security:
+        - {}
+        - sessionCookie: []
+      responses:
+        '204':
+          description: Cookie сброшена. Запрос допустим и без активной сессии.
+          headers:
+            Set-Cookie:
+              description: Удаляет cookie antifraud_session для пути /api.
+              schema: {type: string}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '500': {$ref: '#/components/responses/InternalError'}
+  /api/me:
+    get:
+      operationId: currentUser
+      summary: Получить текущего пользователя
+      responses:
+        '200': {$ref: '#/components/responses/User'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '500': {$ref: '#/components/responses/InternalError'}
+  /api/author:
+    get:
+      operationId: getAuthor
+      summary: Получить сведения об авторе проекта
+      responses:
+        '200':
+          description: Карточка автора
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Author'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '500': {$ref: '#/components/responses/InternalError'}
+  /api/users:
+    get:
+      operationId: listUsers
+      summary: Получить список пользователей
+      description: Доступно роли admin. Пользователи отсортированы по логину.
+      responses:
+        '200':
+          description: Список пользователей
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: '#/components/schemas/User'}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '500': {$ref: '#/components/responses/InternalError'}
+  /api/users/{id}:
+    parameters: [{$ref: '#/components/parameters/UserID'}]
+    patch:
+      operationId: changeRole
+      summary: Изменить роль пользователя
+      description: Доступно роли admin. Роль последнего администратора изменить нельзя.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [role]
+              properties:
+                role: {$ref: '#/components/schemas/Role'}
+      responses:
+        '200': {$ref: '#/components/responses/User'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '413': {$ref: '#/components/responses/TooLarge'}
+        '500': {$ref: '#/components/responses/InternalError'}
+  /api/versions:
+    get:
+      operationId: listVersions
+      summary: Получить каталог версий наборов
+      description: Включает архивные версии. Сначала идут недавно созданные версии.
+      responses:
+        '200':
+          description: Каталог версий
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: '#/components/schemas/Version'}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '500': {$ref: '#/components/responses/InternalError'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+    post:
+      operationId: importVersion
+      summary: Импортировать CSV или JSON
+      description: |
+        Доступно ролям admin и analyst. Файл должен быть непустым и содержать от 1 до
+        5000 строк данных при объёме до 5 МиБ. Формат определяется по расширению имени.
+        JSON передаётся массивом объектов переводов. Для CSV используется запятая, а
+        заголовки соответствуют полям перевода. Дефектные строки отражаются в показателях
+        качества, а в анализ попадают только корректные переводы.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: {type: string, format: binary, description: Файл с расширением .csv или .json}
+                name: {type: string, minLength: 1, maxLength: 120, description: По умолчанию используется имя файла.}
+                category: {$ref: '#/components/schemas/Category', default: training}
+                department: {type: string, minLength: 1, maxLength: 120, default: Аналитика}
+                kind: {$ref: '#/components/schemas/VersionKind', default: original}
+                parent_id:
+                  type: string
+                  format: uuid
+                  description: Идентификатор исходной версии. Новая ревизия добавляется в её серию.
+            encoding:
+              file:
+                contentType: application/octet-stream, text/csv, application/json
+      responses:
+        '201': {$ref: '#/components/responses/Version'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '413': {$ref: '#/components/responses/TooLarge'}
+        '500': {$ref: '#/components/responses/InternalError'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+  /api/versions/{id}:
+    parameters: [{$ref: '#/components/parameters/VersionID'}]
+    get:
+      operationId: getVersionData
+      summary: Получить проверенные переводы и качество версии
+      description: Чтение обновляет время последнего доступа к версии и фиксируется в аудите.
+      responses:
+        '200':
+          description: Результат проверки файла
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/VersionData'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '500': {$ref: '#/components/responses/InternalError'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+    patch:
+      operationId: updateVersionMetadata
+      summary: Изменить метаданные версии
+      description: Доступно ролям admin и analyst. Все поля передаются вместе. При отсутствующей или архивной версии сервер отвечает 409.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Metadata'}
+      responses:
+        '200': {$ref: '#/components/responses/Version'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '413': {$ref: '#/components/responses/TooLarge'}
+        '500': {$ref: '#/components/responses/InternalError'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+    delete:
+      operationId: deleteVersion
+      summary: Удалить архивную версию и результаты её анализа
+      description: Доступно роли admin. Запуск анализа в статусе queued или running блокирует удаление.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [confirm]
+              properties:
+                confirm: {const: true}
+      responses:
+        '204': {description: Версия удалена}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '413': {$ref: '#/components/responses/TooLarge'}
+        '500': {$ref: '#/components/responses/InternalError'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+  /api/versions/{id}/source:
+    parameters: [{$ref: '#/components/parameters/VersionID'}]
+    get:
+      operationId: downloadSource
+      summary: Скачать исходный файл версии
+      description: Доступно ролям admin и analyst. Имя вложения содержит UUID версии и расширение. Чтение обновляет время доступа и фиксируется в аудите.
+      responses:
+        '200': {$ref: '#/components/responses/Download'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '500': {$ref: '#/components/responses/InternalError'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+  /api/sample:
+    get:
+      operationId: generateSample
+      summary: Скачать синтетический набор переводов
+      description: Доступно ролям admin и analyst.
+      parameters:
+        - name: seed
+          in: query
+          schema: {type: integer, format: int64, default: 42}
+          description: Начальное значение генератора
+        - name: groups
+          in: query
+          schema: {type: integer, minimum: 1, maximum: 120, default: 4}
+          description: Число групп
+        - name: dirty
+          in: query
+          schema: {type: boolean, default: false}
+          description: Добавить строки с дефектами и дубликаты
+        - name: format
+          in: query
+          schema: {$ref: '#/components/schemas/FileFormat', default: json}
+      responses:
+        '200': {$ref: '#/components/responses/Download'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '500': {$ref: '#/components/responses/InternalError'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+  /api/versions/{id}/transfers:
+    parameters:
+      - {$ref: '#/components/parameters/VersionID'}
+      - {$ref: '#/components/parameters/ValidOnly'}
+    post:
+      operationId: addTransfer
+      summary: Добавить перевод в новую ревизию
+      description: Доступно ролям admin и analyst. Архивную исходную версию нужно вернуть в работу.
+      requestBody: {$ref: '#/components/requestBodies/Transfer'}
+      responses:
+        '201': {$ref: '#/components/responses/Version'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '413': {$ref: '#/components/responses/TooLarge'}
+        '500': {$ref: '#/components/responses/InternalError'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+  /api/versions/{id}/transfers/{transfer}:
+    parameters:
+      - {$ref: '#/components/parameters/VersionID'}
+      - {$ref: '#/components/parameters/ValidOnly'}
+      - name: transfer
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/TransferID'}
+    put:
+      operationId: replaceTransfer
+      summary: Заменить перевод в новой ревизии
+      description: Доступно ролям admin и analyst. Исходная версия должна быть активной. Идентификатор перевода в теле должен совпадать с параметром пути.
+      requestBody: {$ref: '#/components/requestBodies/Transfer'}
+      responses:
+        '201': {$ref: '#/components/responses/Version'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '413': {$ref: '#/components/responses/TooLarge'}
+        '500': {$ref: '#/components/responses/InternalError'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+    delete:
+      operationId: removeTransfer
+      summary: Убрать перевод из новой ревизии
+      description: Доступно ролям admin и analyst. Исходная версия должна быть активной. Остальные корректные переводы сохраняются в новой ревизии.
+      responses:
+        '201': {$ref: '#/components/responses/Version'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '500': {$ref: '#/components/responses/InternalError'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+  /api/versions/{id}/archive:
+    parameters: [{$ref: '#/components/parameters/VersionID'}]
+    post:
+      operationId: setVersionArchived
+      summary: Архивировать версию или вернуть её в работу
+      description: Доступно роли admin. Значение true архивирует версию, false возвращает её в работу и обновляет время доступа.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [archived]
+              properties:
+                archived: {type: boolean}
+      responses:
+        '200': {$ref: '#/components/responses/Version'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '413': {$ref: '#/components/responses/TooLarge'}
+        '500': {$ref: '#/components/responses/InternalError'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+  /api/versions/{id}/runs:
+    parameters: [{$ref: '#/components/parameters/VersionID'}]
+    post:
+      operationId: startRun
+      summary: Поставить анализ версии в очередь
+      description: Доступно ролям admin и analyst. Нужна активная версия хотя бы с одним корректным переводом. Пустой объект выбирает значения параметров по умолчанию.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/RunParams'}
+      responses:
+        '202':
+          description: Запуск добавлен в очередь
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, status]
+                properties:
+                  id: {$ref: '#/components/schemas/UUID'}
+                  status: {const: queued}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '413': {$ref: '#/components/responses/TooLarge'}
+        '500': {$ref: '#/components/responses/InternalError'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+  /api/runs:
+    get:
+      operationId: listRuns
+      summary: Получить список запусков анализа
+      description: Сначала идут недавно созданные запуски.
+      responses:
+        '200':
+          description: Список запусков
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: '#/components/schemas/Run'}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '500': {$ref: '#/components/responses/InternalError'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+  /api/runs/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/UUID'}
+        description: Идентификатор запуска
+    get:
+      operationId: getRun
+      summary: Получить состояние запуска анализа
+      responses:
+        '200':
+          description: Состояние запуска
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Run'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '500': {$ref: '#/components/responses/InternalError'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+  /api/alerts:
+    get:
+      operationId: listAlerts
+      summary: Получить список сигналов
+      description: Порядок определяется временем запуска по убыванию, затем правилом и идентификатором сигнала.
+      parameters:
+        - name: run_id
+          in: query
+          description: Фильтр по идентификатору запуска. Пустое значение показывает все сигналы.
+          schema: {type: string}
+      responses:
+        '200':
+          description: Список сигналов
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: '#/components/schemas/Alert'}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '500': {$ref: '#/components/responses/InternalError'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+  /api/alerts/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Checksum'}
+        description: Идентификатор сигнала
+    get:
+      operationId: getAlert
+      summary: Получить сигнал и связанные переводы
+      description: |
+        Для каждого элемента alert.ids возвращается полный перевод из исходной
+        версии. Массив evidence расположен строго в том же порядке, что и alert.ids.
+        Просмотр обновляет время доступа к версии и фиксируется в аудите.
+      responses:
+        '200':
+          description: Сигнал с упорядоченными доказательствами
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [alert, evidence]
+                properties:
+                  alert: {$ref: '#/components/schemas/Alert'}
+                  evidence: {type: array, items: {$ref: '#/components/schemas/Transfer'}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '500': {$ref: '#/components/responses/InternalError'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+    patch:
+      operationId: decideAlert
+      summary: Изменить статус сигнала
+      description: |
+        Доступно ролям admin и analyst. Разрешены переходы new → review и
+        review → confirmed или rejected. Повторный запрос или попытка изменить конечный статус возвращает 409.
+      requestBody: {$ref: '#/components/requestBodies/AlertDecision'}
+      responses:
+        '200':
+          description: Новый статус сигнала
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AlertDecision'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '413': {$ref: '#/components/responses/TooLarge'}
+        '500': {$ref: '#/components/responses/InternalError'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+  /api/audit:
+    get:
+      operationId: listAudit
+      summary: Получить журнал аудита
+      description: |
+        Доступно ролям admin и auditor. Сначала идут недавние события.
+        Журнал включает операции с сессиями и ролями, версиями и переводами, запросы
+        анализа, просмотры сигналов и решения, изменения настроек и операции с копиями.
+      responses:
+        '200':
+          description: Журнал аудита
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: '#/components/schemas/AuditEvent'}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '500': {$ref: '#/components/responses/InternalError'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+  /api/dashboard:
+    get:
+      operationId: getDashboard
+      summary: Получить показатели хранения и анализа
+      responses:
+        '200': {$ref: '#/components/responses/Dashboard'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '500': {$ref: '#/components/responses/InternalError'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+  /api/dashboard/export:
+    get:
+      operationId: exportDashboard
+      summary: Скачать полный отчёт в файле ecology.json
+      responses:
+        '200':
+          description: JSON-отчёт во вложении
+          headers:
+            Content-Disposition:
+              schema: {const: 'attachment; filename=ecology.json'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Dashboard'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '500': {$ref: '#/components/responses/InternalError'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+  /api/settings:
+    get:
+      operationId: getSettings
+      summary: Получить настройки оценки и хранения
+      responses:
+        '200': {$ref: '#/components/responses/Settings'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '500': {$ref: '#/components/responses/InternalError'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+    put:
+      operationId: updateSettings
+      summary: Обновить настройки оценки и хранения
+      description: Доступно роли admin. Требуются три правила хранения, по одному для каждой категории. После сохранения сервер применяет правила автоматической архивации.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SettingsInput'}
+      responses:
+        '200': {$ref: '#/components/responses/Settings'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '413': {$ref: '#/components/responses/TooLarge'}
+        '500': {$ref: '#/components/responses/InternalError'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+  /api/backups:
+    get:
+      operationId: listBackups
+      summary: Получить список резервных копий
+      description: Доступно роли admin. Сначала идут недавние копии.
+      responses:
+        '200':
+          description: Манифесты и сообщения о недоступных копиях
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: '#/components/schemas/BackupListItem'}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '500': {$ref: '#/components/responses/InternalError'}
+    post:
+      operationId: createBackup
+      summary: Создать резервную копию
+      description: Доступно роли admin. Дождитесь окончания анализа. Для инкрементной копии нужна целая цепочка от последней копии до полной.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [kind]
+              properties:
+                kind: {$ref: '#/components/schemas/BackupKind'}
+      responses:
+        '201':
+          description: Манифест созданной копии
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Backup'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '413': {$ref: '#/components/responses/TooLarge'}
+        '500': {$ref: '#/components/responses/InternalError'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+  /api/backups/{id}/restore:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/BackupID'}
+        description: Идентификатор резервной копии
+    post:
+      operationId: verifyBackupRestore
+      summary: Проверить восстановление резервной копии
+      description: Доступно роли admin. Проверка выполняется во временном окружении и оставляет запись в аудите.
+      responses:
+        '200':
+          description: Отчёт о проверочном восстановлении
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RestoreReport'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '500': {$ref: '#/components/responses/InternalError'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: antifraud_session
+      description: Cookie сессии из ответа на вход или регистрацию.
+  headers:
+    SessionStarted:
+      description: Cookie antifraud_session действует 24 часа для /api и имеет атрибуты HttpOnly и SameSite=Lax. По HTTPS добавляется Secure.
+      schema: {type: string}
+  parameters:
+    UserID:
+      name: id
+      in: path
+      required: true
+      schema: {$ref: '#/components/schemas/UUID'}
+      description: Идентификатор пользователя
+    VersionID:
+      name: id
+      in: path
+      required: true
+      schema: {$ref: '#/components/schemas/UUID'}
+      description: Идентификатор версии
+    ValidOnly:
+      name: valid_only
+      in: query
+      schema: {type: boolean, default: false}
+      description: Передайте true, чтобы подтвердить создание ревизии из корректных строк, если в исходной версии есть дефекты.
+  requestBodies:
+    Credentials:
+      required: true
+      description: Логин после удаления крайних пробелов ограничен 64 байтами, пароль — 72 байтами. Тело запроса ограничено 4 КиБ.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [login, password]
+            properties:
+              login: {type: string, minLength: 1, maxLength: 64}
+              password: {type: string, format: password, minLength: 1, maxLength: 72}
+    Transfer:
+      required: true
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/TransferInput'}
+    AlertDecision:
+      required: true
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/AlertDecision'}
+  responses:
+    BadRequest:
+      description: Некорректный запрос
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+    Unauthorized:
+      description: Требуется действующая сессия
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+    Forbidden:
+      description: Недостаточно прав или origin запроса запрещён
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+    NotFound:
+      description: Запись не найдена
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+    Conflict:
+      description: Операция конфликтует с текущим состоянием
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+    TooLarge:
+      description: Объявленный размер запроса превышает лимит
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+    InternalError:
+      description: Внутренняя ошибка при работе с учётной записью или сессией
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+    Unavailable:
+      description: Операцию не удалось завершить. Проверьте доступность хранилищ.
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+    User:
+      description: Пользователь
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/User'}
+    Version:
+      description: Метаданные версии
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Version'}
+    Download:
+      description: Файл CSV или JSON
+      headers:
+        Content-Disposition:
+          description: Имя скачиваемого файла
+          schema: {type: string}
+      content:
+        application/octet-stream: {}
+    Dashboard:
+      description: Текущие показатели и история
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Dashboard'}
+    Settings:
+      description: Настройки оценки и хранения
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Settings'}
+  schemas:
+    UUID: {type: string, format: uuid}
+    DateTime: {type: string, format: date-time}
+    Count: {type: integer, format: int64, minimum: 0}
+    Fraction: {type: number, minimum: 0, maximum: 1}
+    Checksum: {type: string, pattern: '^[a-f0-9]{64}$'}
+    FileFormat: {type: string, enum: [csv, json]}
+    Category: {type: string, enum: [training, p2p, business]}
+    VersionKind: {type: string, enum: [original, derived, backup]}
+    Role: {type: string, enum: [admin, analyst, auditor]}
+    Rule: {type: string, enum: [cycle, transit, shared]}
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error: {type: string, description: Сообщение об ошибке}
+    User:
+      type: object
+      required: [id, login, role]
+      properties:
+        id: {$ref: '#/components/schemas/UUID'}
+        login: {type: string}
+        role: {$ref: '#/components/schemas/Role'}
+    Author:
+      type: object
+      required: [name, group, university, contact, experience, started, finished]
+      properties:
+        name: {type: string}
+        group: {type: string}
+        university: {type: string}
+        contact: {type: string}
+        experience: {type: string}
+        started: {type: string}
+        finished: {type: string}
+    AuditEvent:
+      type: object
+      required: [id, user, action, detail, created_at]
+      properties:
+        id: {$ref: '#/components/schemas/UUID'}
+        user: {type: string, description: Логин пользователя или «Система» для служебной операции.}
+        action: {type: string, description: Код действия}
+        detail: {type: string, description: Описание операции}
+        created_at: {$ref: '#/components/schemas/DateTime'}
+    Metadata:
+      type: object
+      required: [name, category, department]
+      properties:
+        name: {type: string, minLength: 1, maxLength: 120}
+        category: {$ref: '#/components/schemas/Category'}
+        department: {type: string, minLength: 1, maxLength: 120}
+    Version:
+      allOf:
+        - {$ref: '#/components/schemas/Metadata'}
+        - type: object
+          required: [id, series, revision, format, kind, owner, created_at, modified_at, accessed_at,
+                     archived_at, bytes, compressed_bytes, sha256, quality, import_us, archive_days, delete_days]
+          properties:
+            id: {$ref: '#/components/schemas/UUID'}
+            series: {$ref: '#/components/schemas/UUID'}
+            revision: {type: integer, minimum: 1}
+            format: {$ref: '#/components/schemas/FileFormat'}
+            kind: {$ref: '#/components/schemas/VersionKind'}
+            owner: {type: string, description: Логин владельца}
+            created_at: {$ref: '#/components/schemas/DateTime'}
+            modified_at: {$ref: '#/components/schemas/DateTime'}
+            accessed_at: {$ref: '#/components/schemas/DateTime'}
+            archived_at: {type: [string, 'null'], format: date-time}
+            bytes: {$ref: '#/components/schemas/Count', description: Объём исходного файла в байтах}
+            compressed_bytes: {$ref: '#/components/schemas/Count', description: Расчётный объём после сжатия gzip}
+            sha256: {$ref: '#/components/schemas/Checksum'}
+            quality: {$ref: '#/components/schemas/Quality'}
+            issues: {type: array, maxItems: 50, items: {$ref: '#/components/schemas/Issue'}}
+            import_us: {$ref: '#/components/schemas/Count', description: Время импорта в микросекундах}
+            duplicate_of: {$ref: '#/components/schemas/UUID', description: Идентификатор самой ранней версии с тем же файлом}
+            archive_days: {type: integer, minimum: 1, maximum: 36500}
+            delete_days: {type: integer, minimum: 1, maximum: 36500}
+    TransferID:
+      type: string
+      pattern: '^[A-Za-z0-9._-]{1,96}$'
+      not: {enum: ['.', '..']}
+    TransferInput:
+      type: object
+      required: [id, from, to, from_client, to_client, amount_minor, currency, occurred_at]
+      description: |
+        Счета отправителя и получателя должны различаться. Идентификатор операции
+        должен быть уникальным в версии, а у каждого счёта должен быть один владелец.
+        Идентификаторы счетов и клиентов и значение device ограничены 128 байтами.
+      properties:
+        id: {$ref: '#/components/schemas/TransferID'}
+        from: {type: string, minLength: 1, maxLength: 128}
+        to: {type: string, minLength: 1, maxLength: 128}
+        from_client: {type: string, minLength: 1, maxLength: 128}
+        to_client: {type: string, minLength: 1, maxLength: 128}
+        amount_minor: {type: integer, format: int64, minimum: 1, maximum: 9007199254740991, description: Сумма в минимальных единицах валюты}
+        currency:
+          type: string
+          pattern: '^[A-Z]{3}$'
+          not: {enum: [XXX, XTS]}
+          description: Код ISO 4217
+        occurred_at: {$ref: '#/components/schemas/DateTime', description: Время с часовым поясом}
+        device: {type: string, maxLength: 128, default: ''}
+        ip: {type: string, default: '', description: IPv4 или IPv6 без зоны. Пустая строка допустима.}
+    Transfer:
+      allOf:
+        - {$ref: '#/components/schemas/TransferInput'}
+        - type: object
+          required: [device, ip]
+          properties:
+            occurred_at: {description: Время перевода в UTC}
+    Quality:
+      type: object
+      required: [total, valid, missing, invalid, conflict, duplicates]
+      properties:
+        total: {$ref: '#/components/schemas/Count', description: Всего строк данных}
+        valid: {$ref: '#/components/schemas/Count', description: Корректные строки}
+        missing: {$ref: '#/components/schemas/Count', description: Строки с пропусками обязательных полей}
+        invalid: {$ref: '#/components/schemas/Count', description: Строки с ошибочным форматом или значениями}
+        conflict: {$ref: '#/components/schemas/Count', description: Строки с противоречиями по счетам}
+        duplicates: {$ref: '#/components/schemas/Count', description: Строки с повторными идентификаторами}
+    Issue:
+      type: object
+      required: [row, reason]
+      properties:
+        row: {type: integer, minimum: 1, description: Номер строки CSV или позиции элемента JSON, считая с единицы}
+        reason: {type: string}
+    VersionData:
+      type: object
+      required: [transfers, quality, issues]
+      properties:
+        transfers: {type: array, maxItems: 5000, items: {$ref: '#/components/schemas/Transfer'}}
+        quality: {$ref: '#/components/schemas/Quality'}
+        issues: {type: array, maxItems: 50, items: {$ref: '#/components/schemas/Issue'}}
+    RunParams:
+      type: object
+      properties:
+        window_minutes: {type: integer, minimum: 1, maximum: 1440, default: 60}
+        tolerance_percent: {type: integer, minimum: 0, maximum: 50, default: 5}
+        min_clients: {type: integer, minimum: 3, maximum: 20, default: 3}
+    SavedRunParams:
+      allOf:
+        - {$ref: '#/components/schemas/RunParams'}
+        - required: [window_minutes, tolerance_percent, min_clients]
+    Run:
+      type: object
+      required: [id, version_id, user_id, rule_version, params, status, created_at, started_at,
+                 finished_at, timings, error, name, revision, user, alert_count]
+      properties:
+        id: {$ref: '#/components/schemas/UUID'}
+        version_id: {$ref: '#/components/schemas/UUID'}
+        user_id: {$ref: '#/components/schemas/UUID'}
+        rule_version: {type: string, enum: [v1]}
+        params: {$ref: '#/components/schemas/SavedRunParams'}
+        status: {type: string, enum: [queued, running, done, failed]}
+        created_at: {$ref: '#/components/schemas/DateTime'}
+        started_at: {type: [string, 'null'], format: date-time}
+        finished_at: {type: [string, 'null'], format: date-time}
+        timings:
+          type: [object, 'null']
+          description: Длительность вычисления каждого правила в микросекундах
+          required: [cycle, transit, shared]
+          properties:
+            cycle: {$ref: '#/components/schemas/Count'}
+            transit: {$ref: '#/components/schemas/Count'}
+            shared: {$ref: '#/components/schemas/Count'}
+        error: {type: [string, 'null'], description: Причина сбоя анализа}
+        name: {type: string, description: Название версии}
+        revision: {type: integer, minimum: 1}
+        user: {type: string, description: Логин инициатора}
+        alert_count: {$ref: '#/components/schemas/Count'}
+    Alert:
+      type: object
+      required: [id, run_id, rule, ids, explanation, status, updated_at, name, revision, version_id, created_at, params]
+      properties:
+        id: {$ref: '#/components/schemas/Checksum'}
+        run_id: {$ref: '#/components/schemas/UUID'}
+        rule: {$ref: '#/components/schemas/Rule', description: Цикл возврата средств, транзитная цепочка или общий IP/устройство.}
+        ids:
+          type: array
+          minItems: 1
+          items: {$ref: '#/components/schemas/TransferID'}
+          description: Идентификаторы переводов в порядке доказательств правила
+        explanation: {type: string}
+        status: {type: string, enum: [new, review, confirmed, rejected]}
+        updated_at: {$ref: '#/components/schemas/DateTime'}
+        name: {type: string, description: Название версии}
+        revision: {type: integer, minimum: 1}
+        version_id: {$ref: '#/components/schemas/UUID'}
+        created_at: {$ref: '#/components/schemas/DateTime', description: Время создания запуска}
+        params: {$ref: '#/components/schemas/SavedRunParams'}
+    AlertDecision:
+      type: object
+      required: [status]
+      properties:
+        status: {type: string, enum: [review, confirmed, rejected]}
+    Policy:
+      type: object
+      required: [id, archive_days, delete_days]
+      properties:
+        id: {$ref: '#/components/schemas/Category'}
+        archive_days: {type: integer, minimum: 1, maximum: 36500, description: Период без обращений до архивации}
+        delete_days:
+          type: integer
+          minimum: 1
+          maximum: 36500
+          description: Срок хранения с момента создания. Должен быть не короче archive_days. Удаление выполняет администратор.
+    SettingsInput:
+      type: object
+      required: [dark_days, policies]
+      properties:
+        dark_days: {type: integer, minimum: 1, maximum: 36500, description: Порог неактивности версии в днях}
+        rub_per_gb: {type: number, minimum: 0, maximum: 1000000000, default: 0, description: Рублей за гигабайт в месяц}
+        kwh_per_gb: {type: number, minimum: 0, maximum: 1000000000, default: 0, description: КВт·ч на гигабайт в месяц}
+        policies: {type: array, minItems: 3, maxItems: 3, items: {$ref: '#/components/schemas/Policy'}}
+    Settings:
+      allOf:
+        - {$ref: '#/components/schemas/SettingsInput'}
+        - required: [rub_per_gb, kwh_per_gb]
+    Snapshot:
+      type: object
+      required: [id, created_at, bytes, score, redundancy, stale, defects]
+      properties:
+        id: {$ref: '#/components/schemas/UUID'}
+        created_at: {$ref: '#/components/schemas/DateTime'}
+        bytes: {$ref: '#/components/schemas/Count'}
+        score: {type: [number, 'null'], minimum: 0, maximum: 100}
+        redundancy: {$ref: '#/components/schemas/Fraction'}
+        stale: {$ref: '#/components/schemas/Fraction'}
+        defects: {$ref: '#/components/schemas/Fraction'}
+    Breakdown:
+      type: object
+      required: [name, objects, bytes]
+      properties:
+        name: {type: string}
+        objects: {$ref: '#/components/schemas/Count'}
+        bytes: {$ref: '#/components/schemas/Count'}
+    Estimate:
+      type: object
+      required: [bytes, rub_per_month, kwh_per_month]
+      properties:
+        bytes: {$ref: '#/components/schemas/Count'}
+        rub_per_month: {type: number, minimum: 0}
+        kwh_per_month: {type: number, minimum: 0}
+    Candidate:
+      type: object
+      required: [id, name, age_days, savings]
+      properties:
+        id: {$ref: '#/components/schemas/UUID'}
+        name: {type: string}
+        age_days: {type: number, minimum: 0}
+        savings: {$ref: '#/components/schemas/Estimate'}
+    Recommendation:
+      type: object
+      required: [action, message, savings, score_delta]
+      properties:
+        action: {type: string, enum: [delete, archive, review_duplicates, repair]}
+        message: {type: string}
+        savings: {$ref: '#/components/schemas/Estimate'}
+        score_delta: {type: [number, 'null'], description: Расчётное изменение индекса в пунктах, если оценка возможна.}
+    EcologyReport:
+      type: object
+      required: [objects, bytes, compressed_bytes, by_category, by_type, by_department, by_kind,
+                 score, redundancy, stale, defects, file_duplicate_share, operation_duplicate_share,
+                 backup_share, derived_share, compression_ratio, avg_age_days, max_age_days, expired_share,
+                 quality, missing_share, invalid_share, conflict_share, total_cost, redundant_cost, stale_cost,
+                 archive_candidates, delete_candidates, archive_savings, delete_savings, potential_savings, recommendations]
+      properties:
+        objects: {$ref: '#/components/schemas/Count'}
+        bytes: {$ref: '#/components/schemas/Count'}
+        compressed_bytes: {$ref: '#/components/schemas/Count'}
+        by_category: {type: array, items: {$ref: '#/components/schemas/Breakdown'}}
+        by_type: {type: array, items: {$ref: '#/components/schemas/Breakdown'}}
+        by_department: {type: array, items: {$ref: '#/components/schemas/Breakdown'}}
+        by_kind: {type: array, items: {$ref: '#/components/schemas/Breakdown'}}
+        score: {type: [number, 'null'], minimum: 0, maximum: 100, description: Индекс каталога. Пустой каталог возвращает null.}
+        redundancy: {$ref: '#/components/schemas/Fraction'}
+        stale: {$ref: '#/components/schemas/Fraction'}
+        defects: {$ref: '#/components/schemas/Fraction'}
+        file_duplicate_share: {$ref: '#/components/schemas/Fraction'}
+        operation_duplicate_share: {$ref: '#/components/schemas/Fraction'}
+        backup_share: {$ref: '#/components/schemas/Fraction'}
+        derived_share: {$ref: '#/components/schemas/Fraction'}
+        compression_ratio: {type: [number, 'null'], minimum: 0}
+        avg_age_days: {type: number, minimum: 0}
+        max_age_days: {type: number, minimum: 0}
+        expired_share: {$ref: '#/components/schemas/Fraction'}
+        quality: {$ref: '#/components/schemas/Quality'}
+        missing_share: {$ref: '#/components/schemas/Fraction'}
+        invalid_share: {$ref: '#/components/schemas/Fraction'}
+        conflict_share: {$ref: '#/components/schemas/Fraction'}
+        total_cost: {$ref: '#/components/schemas/Estimate'}
+        redundant_cost: {$ref: '#/components/schemas/Estimate'}
+        stale_cost: {$ref: '#/components/schemas/Estimate'}
+        archive_candidates: {type: array, items: {$ref: '#/components/schemas/Candidate'}}
+        delete_candidates: {type: array, items: {$ref: '#/components/schemas/Candidate'}}
+        archive_savings: {$ref: '#/components/schemas/Estimate'}
+        delete_savings: {$ref: '#/components/schemas/Estimate'}
+        potential_savings: {$ref: '#/components/schemas/Estimate'}
+        recommendations: {type: array, items: {$ref: '#/components/schemas/Recommendation'}}
+    Dashboard:
+      type: object
+      required: [at, settings, report, history, users, alerts, confirmed, suspicious_transfers, postgres_bytes, nodes, edges]
+      properties:
+        at: {$ref: '#/components/schemas/DateTime'}
+        settings: {$ref: '#/components/schemas/Settings'}
+        report: {$ref: '#/components/schemas/EcologyReport'}
+        history:
+          type: array
+          maxItems: 100
+          items: {$ref: '#/components/schemas/Snapshot'}
+          description: До 100 последних замеров по возрастанию времени
+        users: {$ref: '#/components/schemas/Count'}
+        alerts: {$ref: '#/components/schemas/Count'}
+        confirmed: {$ref: '#/components/schemas/Count'}
+        suspicious_transfers:
+          $ref: '#/components/schemas/Count'
+          description: Число уникальных пар «версия, перевод» среди всех сигналов
+        postgres_bytes: {$ref: '#/components/schemas/Count'}
+        nodes: {$ref: '#/components/schemas/Count'}
+        edges: {$ref: '#/components/schemas/Count'}
+    BackupKind: {type: string, enum: [full, incremental]}
+    BackupID: {type: string, pattern: '^[a-z2-7]{26,64}$'}
+    BackupListItem:
+      anyOf:
+        - {$ref: '#/components/schemas/Backup'}
+        - type: object
+          description: Повреждённая или неполная цепочка. Используйте другую копию.
+          required: [id, error]
+          properties:
+            id: {type: string}
+            error: {type: string}
+    Backup:
+      type: object
+      required: [id, kind, parent, created_at, bytes, sha256, changed, deleted]
+      properties:
+        id: {$ref: '#/components/schemas/BackupID'}
+        kind: {$ref: '#/components/schemas/BackupKind'}
+        parent:
+          description: Идентификатор предыдущей копии или пустая строка для полной копии.
+          oneOf:
+            - {$ref: '#/components/schemas/BackupID'}
+            - {const: ''}
+        created_at: {$ref: '#/components/schemas/DateTime'}
+        bytes: {$ref: '#/components/schemas/Count', description: Размер полезной нагрузки в байтах}
+        sha256: {$ref: '#/components/schemas/Checksum'}
+        changed: {$ref: '#/components/schemas/Count', description: Число сохранённых записей}
+        deleted: {$ref: '#/components/schemas/Count', description: Число удалённых записей}
+    RestoreReport:
+      type: object
+      required: [versions, transfers, alerts, nodes, edges, rows]
+      properties:
+        versions: {$ref: '#/components/schemas/Count'}
+        transfers: {$ref: '#/components/schemas/Count'}
+        alerts: {$ref: '#/components/schemas/Count'}
+        nodes: {$ref: '#/components/schemas/Count'}
+        edges: {$ref: '#/components/schemas/Count'}
+        rows:
+          type: object
+          additionalProperties: {$ref: '#/components/schemas/Count'}
+          description: Число восстановленных записей по таблицам

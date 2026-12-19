@@ -4,10 +4,11 @@ COPY go.mod go.sum ./
 RUN go mod download
 COPY cmd/ cmd/
 COPY internal/ internal/
-RUN --mount=type=cache,target=/root/.cache/go-build CGO_ENABLED=0 go build -o /api ./cmd/api
+RUN --mount=type=cache,target=/root/.cache/go-build CGO_ENABLED=0 go build -trimpath -o /build/ ./cmd/...
 
 FROM alpine:3.23
-COPY --from=build /api /api
+RUN mkdir -p /data/sources /data/backups && chown -R 65532:65532 /data && chmod 700 /data
+COPY --from=build /build/ /usr/local/bin/
 USER 65532:65532
-ENV GIN_MODE=release
-ENTRYPOINT ["/api"]
+ENV GIN_MODE=release DATA_DIR=/data
+CMD ["api"]

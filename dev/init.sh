@@ -7,7 +7,7 @@ trap 'rm -rf "$tmp"' EXIT
 
 create_secret() {
     if [ ! -e "dev/local/$1" ]; then
-        password=$(openssl rand -hex 24)
+        password=$(openssl rand -hex "${3:-24}")
         printf '%s%s\n' "$2" "$password" > "$tmp/$1"
         # Параллельные запуски должны увидеть один полностью записанный файл.
         ln "$tmp/$1" "dev/local/$1" 2>/dev/null || test -s "dev/local/$1"
@@ -16,3 +16,5 @@ create_secret() {
 }
 create_secret postgres.env 'POSTGRES_PASSWORD='
 create_secret neo4j.env 'NEO4J_AUTH=neo4j/'
+create_secret admin.env 'ADMIN_PASSWORD='
+create_secret secret.env 'DATA_KEY=' 32

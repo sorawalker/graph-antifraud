@@ -1,6 +1,39 @@
+x-backend: &backend
+  build: ./backend
+  environment:
+    DATABASE_URL: postgres://antifraud@postgres:5432/antifraud?sslmode=disable
+    NEO4J_URI: bolt://graph:7687
+    KAFKA_BROKERS: kafka:9092
+
 services:
+  worker:
+    <<: *backend
+    command: ["worker"]
+    env_file:
+      - dev/local/postgres.env
+      - dev/local/neo4j.env
+    depends_on:
+      api:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+
   api:
-    build: ./backend
+    <<: *backend
+    env_file:
+      - dev/local/postgres.env
+      - dev/local/neo4j.env
+      - dev/local/admin.env
+      - dev/local/secret.env
+      - path: dev/local/author.env
+        required: false
+    volumes:
+      - vault:/data
+    depends_on:
+      postgres:
+        condition: service_healthy
+      graph:
+        condition: service_healthy
     ports:
       - "127.0.0.1:${API_PORT:-5310}:8080"
     healthcheck:
@@ -68,6 +101,7 @@ services:
       retries: 12
 
 volumes:
+  vault:
   postgres:
   graph:
   kafka:

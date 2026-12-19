@@ -16,3 +16,5 @@ grep -Eq '^NEO4J_AUTH=neo4j/[a-f0-9]{48}$' dev/local/neo4j.env
 cp -R dev/local original
 sh "$script"
 diff -r original dev/local
+grep -Eq "^DATA_KEY=[a-f0-9]{64}$" dev/local/secret.env
+grep -Eq "^ADMIN_PASSWORD=[a-f0-9]{48}$" dev/local/admin.env
