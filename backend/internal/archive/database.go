@@ -42,7 +42,42 @@ func readTables(ctx context.Context, tx pgx.Tx) (snapshot, error) {
 	return state, nil
 }
 
+// A v1 snapshot has no shared_by key. Normalize only those rows after the
+// complete archive chain has been authenticated and before validating the import.
+func upgradeLegacyAlerts(ctx context.Context, tx pgx.Tx, state snapshot) error {
+	if len(state["alerts"]) == 0 {
+		return nil
+	}
+	payload, err := json.Marshal(state["alerts"])
+	if err != nil {
+		return err
+	}
+	rows, err := tx.Query(ctx, `
+ SELECT key, value || jsonb_build_object('shared_by',
+    CASE WHEN value->>'explanation' LIKE '%общий IP-адрес%' THEN 'ip'
+         WHEN value->>'explanation' LIKE '%общее устройство%' THEN 'device' END)
+ FROM jsonb_each($1::jsonb)
+ WHERE value->>'rule' = 'shared' AND NOT value ? 'shared_by'
+ `, payload)
+	if err != nil {
+		return err
+	}
+	var id string
+	var raw json.RawMessage
+	_, err = pgx.ForEachRow(rows, []any{&id, &raw}, func() error {
+		row, err := json.Marshal(raw)
+		if err == nil {
+			state.put("alerts", id, row)
+		}
+		return err
+	})
+	return err
+}
+
 func restoreTables(ctx context.Context, tx pgx.Tx, state snapshot) (map[string]int64, error) {
+	if err := upgradeLegacyAlerts(ctx, tx, state); err != nil {
+		return nil, err
+	}
 	if _, err := tx.Exec(ctx, "DELETE FROM settings; DELETE FROM policies"); err != nil {
 		return nil, err
 	}

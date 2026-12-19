@@ -15,7 +15,7 @@ import (
 	"github.com/neo4j/neo4j-go-driver/v6/neo4j"
 	"github.com/sorawalker/graph-antifraud/backend/internal/analysis"
 	"github.com/sorawalker/graph-antifraud/backend/internal/dataset"
-	"github.com/sorawalker/graph-antifraud/backend/internal/store"
+	"github.com/sorawalker/graph-antifraud/backend/migrations"
 	"github.com/twmb/franz-go/pkg/kgo"
 )
 
@@ -336,7 +336,7 @@ func isolatedDB(t *testing.T, ctx context.Context, address string) *pgxpool.Pool
 		t.Fatal(err)
 	}
 	t.Cleanup(db.Close)
-	if err := store.Migrate(ctx, db); err != nil {
+	if err := migrations.Up(ctx, db); err != nil {
 		t.Fatal(err)
 	}
 	return db

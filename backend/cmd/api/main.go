@@ -16,6 +16,7 @@ import (
 	"github.com/sorawalker/graph-antifraud/backend/internal/auth"
 	"github.com/sorawalker/graph-antifraud/backend/internal/queue"
 	"github.com/sorawalker/graph-antifraud/backend/internal/store"
+	"github.com/sorawalker/graph-antifraud/backend/migrations"
 )
 
 func main() {
@@ -36,7 +37,7 @@ func run(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	if err = store.Migrate(ctx, connections.DB); err != nil {
+	if err = migrations.Check(ctx, connections.DB); err != nil {
 		return err
 	}
 	if err = auth.Bootstrap(ctx, connections.DB, os.Getenv("ADMIN_PASSWORD")); err != nil {

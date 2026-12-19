@@ -8,11 +8,9 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/neo4j/neo4j-go-driver/v6/neo4j"
 	"github.com/sorawalker/graph-antifraud/backend/internal/analysis"
@@ -51,7 +49,12 @@ func Restore(ctx context.Context, s *store.Connections, vault *store.Vault, id s
 		return Report{}, err
 	}
 
-	tx, err := s.DB.Begin(ctx)
+	stage, err := newStaging(ctx, s.DB)
+	if err != nil {
+		return Report{}, err
+	}
+	defer func() { err = errors.Join(err, stage.close(ctx)) }()
+	tx, err := stage.db.Begin(ctx)
 	if err != nil {
 		return Report{}, err
 	}
@@ -60,17 +63,12 @@ func Restore(ctx context.Context, s *store.Connections, vault *store.Vault, id s
 		defer cancel()
 		err = errors.Join(err, tx.Rollback(cleanupCtx))
 	}()
-	prefix := "archive_verify_" + strings.ToLower(rand.Text())
-	schema := pgx.Identifier{prefix}.Sanitize()
-	if _, err := tx.Exec(ctx, "CREATE SCHEMA "+schema+"; SET LOCAL search_path TO "+schema+"; SET LOCAL TIME ZONE 'UTC'"); err != nil {
-		return Report{}, err
-	}
-	if _, err := tx.Exec(ctx, store.Schema); err != nil {
+	if _, err := tx.Exec(ctx, "SET LOCAL TIME ZONE 'UTC'"); err != nil {
 		return Report{}, err
 	}
 	assets := restoreAssets{vault: target, driver: s.Graph}
 	defer func() { err = errors.Join(err, assets.cleanup(ctx)) }()
-	return restore(ctx, tx, &assets, state, prefix+"/")
+	return restore(ctx, tx, &assets, state, stage.name+"/")
 }
 
 // Recover writes an archive into a fresh database and a separate vault.
@@ -84,6 +82,7 @@ func Recover(ctx context.Context, s *store.Connections, vault *store.Vault, id s
 	if err != nil {
 		return Report{}, err
 	}
+	var stage *staging
 	tx, err := s.DB.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.ReadCommitted})
 	if err != nil {
 		return Report{}, err
@@ -92,6 +91,9 @@ func Recover(ctx context.Context, s *store.Connections, vault *store.Vault, id s
 		cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), cleanupTimeout)
 		defer cancel()
 		_ = tx.Rollback(cleanupCtx)
+		if stage != nil {
+			err = errors.Join(err, stage.close(ctx))
+		}
 	}()
 	if _, err := tx.Exec(ctx, "SELECT pg_advisory_xact_lock(16307); SELECT pg_advisory_xact_lock(16308)"); err != nil {
 		return Report{}, err
@@ -109,18 +111,15 @@ func Recover(ctx context.Context, s *store.Connections, vault *store.Vault, id s
 	if populated {
 		return Report{}, errors.New("восстановление требует отдельной пустой базы PostgreSQL")
 	}
-	if _, err := tx.Exec(ctx, "SET LOCAL search_path TO public; SET LOCAL TIME ZONE 'UTC'"); err != nil {
+	stage, err = newStaging(ctx, s.DB)
+	if err != nil {
 		return Report{}, err
 	}
-	if _, err := tx.Exec(ctx, store.Schema); err != nil {
+	if _, err := tx.Exec(ctx, "SET LOCAL search_path TO "+pgx.Identifier{stage.name}.Sanitize()+"; SET LOCAL TIME ZONE 'UTC'"); err != nil {
 		return Report{}, err
 	}
-	if _, err := tx.Exec(ctx, "CREATE TABLE migrations (version int PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())"); err != nil {
-		return Report{}, err
-	}
-	var marker time.Time
-	if err := tx.QueryRow(ctx, "INSERT INTO migrations (version, applied_at) VALUES (1, clock_timestamp()) RETURNING applied_at").
-		Scan(&marker); err != nil {
+	var xid string
+	if err := tx.QueryRow(ctx, "SELECT pg_current_xact_id()::text").Scan(&xid); err != nil {
 		return Report{}, err
 	}
 	if _, err := neo4j.ExecuteQuery(ctx, s.Graph, `
@@ -172,8 +171,11 @@ func Recover(ctx context.Context, s *store.Connections, vault *store.Vault, id s
 	if err := ctx.Err(); err != nil {
 		return Report{}, err
 	}
+	if err := stage.publish(ctx, tx); err != nil {
+		return Report{}, err
+	}
 	if err := tx.Commit(ctx); err != nil {
-		committed, checkErr := verifyCommit(ctx, s, marker)
+		committed, checkErr := verifyCommit(ctx, s, xid)
 		if checkErr != nil {
 			preserveAssets = true
 			return Report{}, errors.Join(err, checkErr)
@@ -205,28 +207,22 @@ func requireFreshVersions(ctx context.Context, driver neo4j.Driver, rows map[str
 	return nil
 }
 
-func verifyCommit(ctx context.Context, s *store.Connections, marker time.Time) (bool, error) {
+func verifyCommit(ctx context.Context, s *store.Connections, xid string) (bool, error) {
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), cleanupTimeout)
 	defer cancel()
-	var persisted time.Time
-	err := pgx.BeginTxFunc(ctx, s.DB, pgx.TxOptions{IsoLevel: pgx.ReadCommitted}, func(tx pgx.Tx) error {
-		// Taking the same migration lock waits for the previous transaction to finish.
-		if _, err := tx.Exec(ctx, "SELECT pg_advisory_xact_lock(16307)"); err != nil {
-			return err
-		}
-		return tx.QueryRow(ctx, "SELECT applied_at FROM public.migrations WHERE version=1").Scan(&persisted)
-	})
-	var dbErr *pgconn.PgError
-	if errors.Is(err, pgx.ErrNoRows) || errors.As(err, &dbErr) && dbErr.Code == "42P01" {
-		return false, nil
-	}
+	var status string
+	err := s.DB.QueryRow(ctx, "SELECT pg_xact_status($1::text::xid8)", xid).Scan(&status)
 	if err != nil {
 		return false, fmt.Errorf("результат COMMIT не подтверждён, файлы и граф сохранены: %w", err)
 	}
-	if !marker.Equal(persisted) {
-		return false, errors.New("метка миграции изменилась, файлы и граф сохранены")
+	switch status {
+	case "committed":
+		return true, nil
+	case "aborted":
+		return false, nil
+	default:
+		return false, fmt.Errorf("транзакция %s ещё выполняется, файлы и граф сохранены", xid)
 	}
-	return true, nil
 }
 
 type restoreAssets struct {
@@ -256,9 +252,6 @@ func restore(ctx context.Context, tx pgx.Tx, assets *restoreAssets, state snapsh
 	}
 	if len(state[sources]) != len(state["versions"]) {
 		return Report{}, errors.New("число исходников не совпадает с числом версий набора")
-	}
-	if _, err := tx.Exec(ctx, store.BackfillSharedBy); err != nil {
-		return Report{}, err
 	}
 	signals, err := restoreSignals(ctx, tx)
 	if err != nil {

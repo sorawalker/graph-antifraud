@@ -9,6 +9,7 @@ import (
 
 	"github.com/sorawalker/graph-antifraud/backend/internal/queue"
 	"github.com/sorawalker/graph-antifraud/backend/internal/store"
+	"github.com/sorawalker/graph-antifraud/backend/migrations"
 )
 
 func main() {
@@ -25,5 +26,8 @@ func run(ctx context.Context) error {
 		return err
 	}
 	defer connections.Close()
+	if err := migrations.Check(ctx, connections.DB); err != nil {
+		return err
+	}
 	return queue.Run(ctx, connections.DB, connections.Graph, os.Getenv("KAFKA_BROKERS"))
 }

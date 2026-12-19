@@ -15,6 +15,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/sorawalker/graph-antifraud/backend/migrations"
 )
 
 func authRouter(db *pgxpool.Pool) *gin.Engine {
@@ -132,11 +133,7 @@ func testPool(t *testing.T) *pgxpool.Pool {
 		t.Fatal(err)
 	}
 	t.Cleanup(isolated.Close)
-	ddl, err := os.ReadFile("../store/schema.sql")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := isolated.Exec(ctx, string(ddl)); err != nil {
+	if err := migrations.Up(ctx, isolated); err != nil {
 		t.Fatal(err)
 	}
 	return isolated

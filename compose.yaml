@@ -6,6 +6,16 @@ x-backend: &backend
     KAFKA_BROKERS: kafka:9092
 
 services:
+  migrate:
+    build: ./backend
+    command: ["migrate", "up"]
+    environment:
+      DATABASE_URL: postgres://antifraud@postgres:5432/antifraud?sslmode=disable
+    env_file: dev/local/postgres.env
+    depends_on:
+      postgres:
+        condition: service_healthy
+
   frontend:
     build:
       context: .
@@ -45,6 +55,8 @@ services:
     volumes:
       - vault:/data
     depends_on:
+      migrate:
+        condition: service_completed_successfully
       postgres:
         condition: service_healthy
       graph:

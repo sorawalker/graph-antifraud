@@ -15,6 +15,7 @@ import (
 	"github.com/neo4j/neo4j-go-driver/v6/neo4j"
 	"github.com/sorawalker/graph-antifraud/backend/internal/analysis"
 	"github.com/sorawalker/graph-antifraud/backend/internal/store"
+	"github.com/sorawalker/graph-antifraud/backend/migrations"
 )
 
 func TestBackupAndRestorePostgresNeo4j(t *testing.T) {
@@ -54,7 +55,7 @@ func TestBackupAndRestorePostgresNeo4j(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(db.Close)
-	if err := store.Migrate(ctx, db); err != nil {
+	if err := migrations.Up(ctx, db); err != nil {
 		t.Fatal(err)
 	}
 	s := &store.Connections{DB: db, Graph: driver}
@@ -91,6 +92,8 @@ func TestBackupAndRestorePostgresNeo4j(t *testing.T) {
 		t.Fatalf("active run accepted: %v", err)
 	}
 	exec("UPDATE runs SET status='done'")
+	// Emulate a mixed chain exported before the v3 constraint was introduced.
+	exec("ALTER TABLE alerts DROP CONSTRAINT alerts_shared_resource")
 	signals := []analysis.Signal{
 		{Rule: "shared", IDs: []string{"test"}, Explanation: "3 разных клиентов использовали общее устройство для переводов за 60 мин."},
 		{Rule: "shared", SharedBy: "ip", IDs: []string{"test2"}, Explanation: "second signal"},
@@ -241,10 +244,41 @@ func TestBackupAndRestorePostgresNeo4j(t *testing.T) {
 	if data, err := target.Read(sourceName(version)); err != nil || string(data) != string(source) {
 		t.Fatalf("recovered source: %s, err=%v", data, err)
 	}
-	if err := store.Migrate(ctx, recoveredDB); err != nil {
+	if err := migrations.Up(ctx, recoveredDB); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := Recover(ctx, destination, vault, second.ID, target); err == nil {
 		t.Fatal("recovery accepted a populated destination DB")
+	}
+}
+
+func TestRecoveryCommitOutcome(t *testing.T) {
+	ctx := t.Context()
+	db, err := pgxpool.New(ctx, os.Getenv("TEST_DATABASE_URL"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	for _, commit := range []bool{false, true} {
+		tx, err := db.Begin(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var xid string
+		if err := tx.QueryRow(ctx, "SELECT pg_current_xact_id()::text").Scan(&xid); err != nil {
+			t.Fatal(err)
+		}
+		if commit {
+			err = tx.Commit(ctx)
+		} else {
+			err = tx.Rollback(ctx)
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		success, err := verifyCommit(ctx, &store.Connections{DB: db}, xid)
+		if err != nil || success != commit {
+			t.Fatalf("commit=%t, observed=%t: %v", commit, success, err)
+		}
 	}
 }

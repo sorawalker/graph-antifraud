@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := up
-.PHONY: init up down logs install web lint fmt test check test-integration test-e2e demo data experiment
+.PHONY: init migrate migrate-version migrate-down-one up down logs install web lint fmt test check test-integration test-e2e demo data experiment
 PNPM := corepack pnpm
 WEB := $(PNPM) -C frontend
 GROUPS ?= 24
@@ -11,6 +11,16 @@ init:
 
 up: init
 	docker compose up --build --wait --wait-timeout 180
+
+migrate-down-one: init
+	@active=$$(docker compose ps --status running --services api worker) && \
+	  { test -z "$$active" || { echo "Перед откатом остановите API и worker" >&2; exit 1; }; }
+	docker compose up --wait postgres
+	docker compose run --build --no-deps --rm -T migrate migrate down-one
+
+migrate migrate-version: init
+	docker compose up --wait postgres
+	docker compose run --build --no-deps --rm -T migrate migrate $(if $(filter migrate,$@),up,version)
 
 down:
 	docker compose down

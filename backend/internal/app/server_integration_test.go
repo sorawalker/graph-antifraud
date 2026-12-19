@@ -21,6 +21,7 @@ import (
 	"github.com/sorawalker/graph-antifraud/backend/internal/auth"
 	"github.com/sorawalker/graph-antifraud/backend/internal/dataset"
 	"github.com/sorawalker/graph-antifraud/backend/internal/store"
+	"github.com/sorawalker/graph-antifraud/backend/migrations"
 )
 
 func testServer(t *testing.T) *Server {
@@ -64,7 +65,7 @@ func testServer(t *testing.T) *Server {
 			t.Error(err)
 		}
 	})
-	if err := store.Migrate(ctx, db); err != nil {
+	if err := migrations.Up(ctx, db); err != nil {
 		t.Fatal(err)
 	}
 	if err := auth.Bootstrap(ctx, db, "admin-test"); err != nil {
