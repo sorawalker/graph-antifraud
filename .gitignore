@@ -14,3 +14,6 @@ coverage/
 *.out
 *.log
 .DS_Store
+frontend/src/schema.d.ts
+test-results/
+playwright-report/

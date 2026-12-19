@@ -1,0 +1,14 @@
+**
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!contracts/openapi.yaml
+!frontend/
+!frontend/package.json
+!frontend/index.html
+!frontend/public/**
+!frontend/src/**
+!frontend/vite.config.ts
+!frontend/tsconfig.json
+!frontend/nginx.conf
+frontend/src/schema.d.ts

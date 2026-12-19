@@ -1,0 +1,232 @@
+.workspace {
+  --nav: 250px;
+  min-height: 100dvh;
+}
+.skip {
+  position: absolute;
+  top: -100px;
+  left: 8px;
+  z-index: 10;
+  background: white;
+  border-radius: 6px;
+  padding: 8px;
+}
+.skip:focus-visible {
+  top: 8px;
+}
+.sidebar {
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: var(--nav);
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  border-right: 1px solid var(--line);
+  padding: 26px 16px 0;
+}
+.sidebar .brand {
+  margin-left: 7px;
+  font-size: 19px;
+  gap: 10px;
+}
+.sidebar nav {
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  padding: 0 2px 12px;
+  flex: 1;
+}
+.nav-section {
+  padding: 27px 12px 9px;
+  color: #75839d;
+  font-weight: 720;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.11em;
+}
+.sidebar nav a {
+  position: relative;
+  padding: 11px 12px;
+  margin: 2px 0;
+  color: #435370;
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-weight: 620;
+  font-size: 14px;
+}
+.sidebar nav a:focus-visible {
+  outline-offset: -2px;
+}
+.sidebar nav a:hover {
+  background: #f4f6fb;
+  text-decoration: none;
+}
+.sidebar nav a[aria-current] {
+  background: var(--brand-soft);
+  color: #2445ce;
+  font-weight: 760;
+}
+.sidebar nav a[aria-current] svg {
+  stroke-width: 2.2;
+}
+.author-nav {
+  margin-top: auto;
+  padding-top: 22px;
+}
+.profile {
+  display: flex;
+  align-items: center;
+  padding: 18px 3px;
+  border-top: 1px solid var(--line);
+  gap: 10px;
+}
+.avatar,
+.subject-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  background: #e6edff;
+  font-size: 15px;
+  color: #2948a8;
+  border-radius: 50%;
+  font-weight: 770;
+}
+.profile-text {
+  min-width: 0;
+  flex: 1;
+}
+.profile small,
+.profile strong {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.profile strong {
+  font-size: 13px;
+}
+.profile small {
+  color: var(--muted);
+}
+.main {
+  margin-left: var(--nav);
+  min-width: 0;
+  outline: none;
+}
+.content {
+  padding: 30px clamp(22px, 2.65vw, 52px) 60px;
+  max-width: 1640px;
+  margin: 0 auto;
+}
+.page-heading {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  min-height: 42px;
+  margin-bottom: 22px;
+}
+.page-heading + .stack,
+.page-heading + div {
+  min-width: 0;
+}
+.author {
+  padding: 30px;
+  max-width: 780px;
+  line-height: 1.75;
+  gap: 22px;
+  overflow-wrap: anywhere;
+}
+.author .row {
+  gap: 16px;
+}
+.author p {
+  color: #4d5e79;
+}
+.author .subject-icon {
+  width: 50px;
+  height: 50px;
+  border-radius: 13px;
+}
+.author h3 {
+  margin-bottom: 5px;
+}
+button.mobile {
+  display: none;
+}
+@media (min-width: 961px) and (max-width: 1210px) {
+  .workspace {
+    --nav: 228px;
+  }
+  .sidebar {
+    padding-inline: 10px;
+  }
+  .sidebar nav a {
+    font-size: 13px;
+  }
+  .sidebar .brand {
+    font-size: 18px;
+  }
+}
+@media (max-width: 960px) {
+  .workspace {
+    --nav: min(296px, 88vw);
+  }
+  button.mobile {
+    display: inline-flex;
+  }
+  .sidebar {
+    display: none;
+  }
+  .menu-open .sidebar {
+    display: flex;
+  }
+  .main {
+    margin-left: 0;
+  }
+  .content {
+    padding: 22px 22px 54px;
+  }
+  .veil {
+    position: fixed;
+    inset: 0;
+    z-index: 5;
+    background: #0d1d3c66;
+  }
+  body:has(.menu-open) {
+    overflow: hidden;
+  }
+  .page-heading {
+    margin-bottom: 18px;
+  }
+}
+@media (max-width: 620px) {
+  .content {
+    padding: 17px 14px 40px;
+  }
+  .page-heading {
+    gap: 9px;
+    margin-bottom: 17px;
+  }
+  .page-heading h1 {
+    font-size: 23px;
+  }
+  .sidebar {
+    padding: 18px 12px 0;
+  }
+  .sidebar .brand {
+    font-size: 17px;
+  }
+  .sidebar .brand img {
+    width: 32px;
+    height: 32px;
+  }
+  .author {
+    padding: 18px;
+  }
+}

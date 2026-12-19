@@ -1,0 +1,95 @@
+.run-table td {
+  min-width: 127px;
+  vertical-align: top;
+}
+.run-table td:first-child {
+  min-width: 175px;
+  max-width: 300px;
+  overflow-wrap: anywhere;
+}
+.run-table small,
+.signals small {
+  display: block;
+  color: var(--muted);
+  margin: 4px 0;
+}
+.run-table .run-error {
+  color: var(--red);
+  max-width: 250px;
+}
+.run-table details {
+  font-size: 12px;
+}
+.run-table summary {
+  font-size: 12px;
+}
+.signals td {
+  vertical-align: top;
+}
+.signals td:first-child {
+  min-width: 184px;
+}
+.signals td:nth-child(2) {
+  min-width: 235px;
+  max-width: 470px;
+}
+.signals td:nth-child(3) {
+  min-width: 134px;
+  max-width: 250px;
+  overflow-wrap: anywhere;
+}
+.signals .link {
+  display: inline-flex;
+  align-items: center;
+  font-size: 13px;
+  gap: 6px;
+}
+.signal-ref {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  line-height: 1.55;
+}
+.signal-ref svg {
+  color: var(--brand);
+}
+.signal-ref strong {
+  font-weight: 770;
+}
+.signal-head p {
+  font-size: 15px;
+  max-width: 87ch;
+}
+.signal-search {
+  flex: 1 1 270px;
+  max-width: 560px;
+}
+.signal-evidence td {
+  white-space: nowrap;
+}
+.signal-evidence td small {
+  display: block;
+  color: var(--muted);
+}
+.signal-evidence tbody tr {
+  cursor: pointer;
+}
+.signal-evidence button {
+  color: var(--brand);
+  font-weight: 750;
+}
+.signal-info {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.pager {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 20px;
+  gap: 12px;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+}
