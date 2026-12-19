@@ -15,6 +15,7 @@ import (
 type Signal struct {
 	Rule        string   `json:"rule"`
 	IDs         []string `json:"ids"`
+	SharedBy    string   `json:"shared_by,omitempty"`
 	Explanation string   `json:"explanation"`
 }
 
@@ -37,7 +38,7 @@ CALL (row) {
 }
 WITH row, evidence WHERE size(evidence) = size(row.ids)
 MERGE (alert:Alert {dataset_version: $version, id: row.id})
-SET alert:Projected, alert.run_id = row.run_id, alert.rule = row.rule, alert.explanation = row.explanation
+SET alert:Projected, alert.run_id = row.run_id, alert.rule = row.rule, alert.explanation = row.explanation, alert.shared_by = row.shared_by
 FOREACH (tx IN evidence | MERGE (alert)-[:EVIDENCE]->(tx))
 RETURN count(*) AS written
 `
@@ -55,7 +56,7 @@ func SaveAlerts(ctx context.Context, driver neo4j.Driver, version, run string, s
 		slices.Sort(ids)
 		rows = append(rows, map[string]any{
 			"id": signal.Key(run), "run_id": run, "rule": signal.Rule,
-			"ids": slices.Compact(ids), "explanation": signal.Explanation,
+			"ids": slices.Compact(ids), "explanation": signal.Explanation, "shared_by": signal.SharedBy,
 		})
 	}
 	if err := writeCounted(ctx, driver, version, saveAlerts, rows); err != nil {

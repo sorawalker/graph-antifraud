@@ -58,8 +58,8 @@ func process(ctx context.Context, db *pgxpool.Pool, graph neo4j.Driver, event Ev
 		}
 		for _, signal := range signals {
 			_, err := tx.Exec(ctx, `
-INSERT INTO alerts(id, run_id, rule, ids, explanation) VALUES($1,$2,$3,$4,$5)
-ON CONFLICT(id) DO NOTHING`, signal.Key(event.RunID), event.RunID, signal.Rule, signal.IDs, signal.Explanation)
+INSERT INTO alerts(id, run_id, rule, ids, explanation, shared_by) VALUES($1,$2,$3,$4,$5,NULLIF($6,''))
+ON CONFLICT(id) DO NOTHING`, signal.Key(event.RunID), event.RunID, signal.Rule, signal.IDs, signal.Explanation, signal.SharedBy)
 			if err != nil {
 				return "", err
 			}

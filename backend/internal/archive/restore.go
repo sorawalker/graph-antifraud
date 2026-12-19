@@ -311,7 +311,7 @@ func restore(ctx context.Context, tx pgx.Tx, assets *restoreAssets, state snapsh
 
 func restoreSignals(ctx context.Context, tx pgx.Tx) (map[string]map[string][]analysis.Signal, error) {
 	rows, err := tx.Query(ctx, `
-		SELECT a.id, r.version_id::text, a.run_id::text, a.rule, a.ids, a.explanation
+		SELECT a.id, r.version_id::text, a.run_id::text, a.rule, a.ids, a.explanation, coalesce(a.shared_by, '')
 		FROM alerts a JOIN runs r ON r.id = a.run_id
 	`)
 	if err != nil {
@@ -320,7 +320,7 @@ func restoreSignals(ctx context.Context, tx pgx.Tx) (map[string]map[string][]ana
 	result := make(map[string]map[string][]analysis.Signal)
 	var id, version, run string
 	var signal analysis.Signal
-	_, err = pgx.ForEachRow(rows, []any{&id, &version, &run, &signal.Rule, &signal.IDs, &signal.Explanation}, func() error {
+	_, err = pgx.ForEachRow(rows, []any{&id, &version, &run, &signal.Rule, &signal.IDs, &signal.Explanation, &signal.SharedBy}, func() error {
 		if signal.Key(run) != id {
 			return fmt.Errorf("идентификатор сигнала %s не совпадает с его содержимым", id)
 		}

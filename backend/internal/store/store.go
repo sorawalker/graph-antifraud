@@ -18,7 +18,12 @@ import (
 )
 
 //go:embed schema.sql
-var Schema string
+var schemaV1 string
+
+//go:embed shared_by.sql
+var schemaV2 string
+
+var Schema = schemaV1 + "\n" + schemaV2
 
 func Migrate(ctx context.Context, db *pgxpool.Pool) error {
 	return pgx.BeginFunc(ctx, db, func(tx pgx.Tx) error {
@@ -26,18 +31,23 @@ func Migrate(ctx context.Context, db *pgxpool.Pool) error {
    CREATE TABLE IF NOT EXISTS migrations (version int PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())`); err != nil {
 			return err
 		}
-		var installed bool
-		if err := tx.QueryRow(ctx, "SELECT EXISTS(SELECT 1 FROM migrations WHERE version=1)").Scan(&installed); err != nil {
-			return err
+		for i, statement := range []string{schemaV1, schemaV2} {
+			version := i + 1
+			var installed bool
+			if err := tx.QueryRow(ctx, "SELECT EXISTS(SELECT 1 FROM migrations WHERE version=$1)", version).Scan(&installed); err != nil {
+				return err
+			}
+			if installed {
+				continue
+			}
+			if _, err := tx.Exec(ctx, statement); err != nil {
+				return fmt.Errorf("schema v%d: %w", version, err)
+			}
+			if _, err := tx.Exec(ctx, "INSERT INTO migrations(version) VALUES($1)", version); err != nil {
+				return err
+			}
 		}
-		if installed {
-			return nil
-		}
-		if _, err := tx.Exec(ctx, Schema); err != nil {
-			return fmt.Errorf("schema v1: %w", err)
-		}
-		_, err := tx.Exec(ctx, "INSERT INTO migrations(version) VALUES(1)")
-		return err
+		return nil
 	})
 }
 

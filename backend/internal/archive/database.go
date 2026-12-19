@@ -18,7 +18,12 @@ func readTables(ctx context.Context, tx pgx.Tx) (snapshot, error) {
 	}
 	state := make(snapshot)
 	for _, table := range tables {
-		rows, err := tx.Query(ctx, "SELECT id::text, to_jsonb(t) FROM "+pgx.Identifier{table}.Sanitize()+" t")
+		rowJSON := "to_jsonb(t)"
+		if table == "alerts" {
+			// Keep the representation of v1 backups when no shared resource was recorded.
+			rowJSON = "jsonb_strip_nulls(to_jsonb(t))"
+		}
+		rows, err := tx.Query(ctx, "SELECT id::text, "+rowJSON+" FROM "+pgx.Identifier{table}.Sanitize()+" t")
 		if err != nil {
 			return nil, err
 		}

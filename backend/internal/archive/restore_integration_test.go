@@ -93,10 +93,10 @@ func TestBackupAndRestorePostgresNeo4j(t *testing.T) {
 	exec("UPDATE runs SET status='done'")
 	signals := []analysis.Signal{
 		{Rule: "cycle", IDs: []string{"test"}, Explanation: "first signal"},
-		{Rule: "transit", IDs: []string{"test2"}, Explanation: "second signal"},
+		{Rule: "shared", SharedBy: "ip", IDs: []string{"test2"}, Explanation: "second signal"},
 	}
 	for _, signal := range signals {
-		exec("INSERT INTO alerts (id,run_id,rule,ids,explanation) VALUES ($1,$2,$3,$4,$5)", signal.Key(run), run, signal.Rule, signal.IDs, signal.Explanation)
+		exec("INSERT INTO alerts (id,run_id,rule,ids,explanation,shared_by) VALUES ($1,$2,$3,$4,$5,NULLIF($6,''))", signal.Key(run), run, signal.Rule, signal.IDs, signal.Explanation, signal.SharedBy)
 	}
 	if err := vault.Write(objectName(strings.Repeat("x", 26)), []byte("{}")); err != nil {
 		t.Fatal(err)
@@ -211,8 +211,8 @@ func TestBackupAndRestorePostgresNeo4j(t *testing.T) {
 	for _, signal := range signals {
 		result, err := neo4j.ExecuteQuery(ctx, driver, `
 			MATCH (a:Alert {dataset_version: $version, id: $id})-[:EVIDENCE]->(x:Transaction)
-			WHERE a.explanation = $explanation AND x.id = $transfer RETURN x.id
-		`, map[string]any{"version": version, "id": signal.Key(run), "transfer": signal.IDs[0], "explanation": signal.Explanation},
+			WHERE a.explanation = $explanation AND a.shared_by = $sharedBy AND x.id = $transfer RETURN x.id
+		`, map[string]any{"version": version, "id": signal.Key(run), "transfer": signal.IDs[0], "explanation": signal.Explanation, "sharedBy": signal.SharedBy},
 			neo4j.EagerResultTransformer)
 		if err != nil || len(result.Records) != 1 {
 			t.Fatalf("recovered graph lost signal evidence for %q: %v", signal.IDs[0], err)

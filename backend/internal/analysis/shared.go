@@ -64,9 +64,11 @@ func findShared(ctx context.Context, driver neo4j.Driver, version string, window
 }
 
 func appendShared(signals []Signal, seen map[string]bool, group sharedGroup, transfers []sharedTransfer, window time.Duration, minClients int) []Signal {
+	sharedBy := "device"
 	resource := "общее устройство"
 	destination := ""
 	if group.kind == "FROM_IP" {
+		sharedBy = "ip"
 		resource = "общий IP-адрес"
 		destination = " на счёт " + group.recipient
 	}
@@ -83,7 +85,7 @@ func appendShared(signals []Signal, seen map[string]bool, group sharedGroup, tra
 			for i, transfer := range transfers[left:right] {
 				ids[i] = transfer.id
 			}
-			signal := Signal{Rule: "shared", IDs: ids}
+			signal := Signal{Rule: "shared", IDs: ids, SharedBy: sharedBy}
 			key := signal.Key("")
 			if !seen[key] {
 				seen[key] = true

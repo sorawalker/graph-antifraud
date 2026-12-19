@@ -1,6 +1,6 @@
 openapi: 3.1.0
 info:
-  title: Graph Antifraud
+  title: Звено — графовый антифрод
   version: 0.1.0
   description: |
     Локальный API для каталога синтетических переводов, графового анализа и управления хранением.
@@ -956,6 +956,10 @@ components:
           items: {$ref: '#/components/schemas/TransferID'}
           description: Идентификаторы переводов в порядке доказательств правила
         explanation: {type: string}
+        shared_by:
+          type: [string, 'null']
+          enum: [ip, device, null]
+          description: Тип связи для правила shared. IP учитывается вместе со счётом получателя.
         status: {type: string, enum: [new, review, confirmed, rejected]}
         updated_at: {$ref: '#/components/schemas/DateTime'}
         name: {type: string, description: Название версии}

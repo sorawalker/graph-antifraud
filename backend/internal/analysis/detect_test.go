@@ -1,6 +1,8 @@
 package analysis
 
 import (
+	"bytes"
+	"encoding/json"
 	"slices"
 	"testing"
 )
@@ -30,5 +32,16 @@ func TestSignalKey(t *testing.T) {
 	other := Signal{Rule: "transit", IDs: same.IDs}
 	if key != same.Key("run") || key == same.Key("other-run") || key == other.Key("run") {
 		t.Fatal("Key must identify the run, rule and set of transactions")
+	}
+}
+
+func TestOverlappingSharedEvidence(t *testing.T) {
+	rows := []sharedTransfer{{id: "a", client: "1"}, {id: "b", client: "2"}, {id: "c", client: "3"}, {id: "d", client: "4"}}
+	seen := map[string]bool{}
+	found := appendShared(nil, seen, sharedGroup{kind: "USED_DEVICE"}, rows, 0, 3)
+	found = appendShared(found, seen, sharedGroup{kind: "FROM_IP", recipient: "Z"}, rows[:3], 0, 3)
+	data, _ := json.Marshal(found)
+	if len(found) != 2 || !bytes.Contains(data, []byte(`"shared_by":"ip"`)) || !bytes.Contains(data, []byte(`"shared_by":"device"`)) {
+		t.Fatalf("missing shared cause: %s", data)
 	}
 }
