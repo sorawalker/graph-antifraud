@@ -1,0 +1,9 @@
+version: "2"
+run:
+  timeout: 3m
+  modules-download-mode: readonly
+  build-tags: [integration]
+linters:
+  enable: [bodyclose, errorlint, nolintlint]
+formatters:
+  enable: [gofmt, goimports]
