@@ -64,6 +64,10 @@ func TestMigrations(t *testing.T) {
 	if err := DownOne(ctx, db); err != nil {
 		t.Fatal(err)
 	}
+	var oldVersions int
+	if err := db.QueryRow(ctx, "SELECT count(*) FROM migrations WHERE version IN (1,2)").Scan(&oldVersions); err != nil || oldVersions != 2 {
+		t.Fatalf("old API cannot read schema: %v", err)
+	}
 	if Check(ctx, db) == nil {
 		t.Fatal("a rolled-back database was accepted")
 	}
@@ -110,7 +114,7 @@ func TestUnknownLegacy(t *testing.T) {
 }
 
 func TestAdoptPreviousRelease(t *testing.T) {
-	for _, legacy := range []string{"v1", "v2"} {
+	for _, legacy := range []string{"v1", "v2", "recovered-v2"} {
 		t.Run(legacy, func(t *testing.T) {
 			db := isolated(t)
 			ctx := t.Context()
@@ -137,6 +141,10 @@ func TestAdoptPreviousRelease(t *testing.T) {
     INSERT INTO alerts(id,run_id,rule,ids,explanation)
       SELECT 'A',id,'shared','["a"]','3 разных клиентов использовали общий IP-адрес для переводов на счёт X за 60 мин.' FROM runs;
    `)
+			if legacy == "recovered-v2" {
+				// Previous recover wrote a v1 marker after creating the v2 column.
+				exec("ALTER TABLE alerts ADD COLUMN shared_by text CHECK(shared_by IN ('ip','device'))")
+			}
 			if legacy == "v2" {
 				exec(`ALTER TABLE alerts ADD COLUMN shared_by text CHECK(shared_by IN ('ip','device'));
     INSERT INTO migrations(version) VALUES(2);

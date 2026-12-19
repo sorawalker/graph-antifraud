@@ -8,12 +8,14 @@ BEGIN
             OR (SELECT count(*) FROM pg_tables WHERE schemaname = current_schema()
                 AND tablename IN ('users','sessions','audit','settings','policies','series',
                                   'versions','runs','outbox','alerts','snapshots','garbage')) <> 12
-            OR EXISTS (SELECT 1 FROM migrations WHERE version = 2) <>
-               EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = current_schema()
-                        AND table_name = 'alerts' AND column_name = 'shared_by' AND data_type = 'text') THEN
+            -- Legacy recovery recorded v1 even when it had already created the v2 column.
+            OR (EXISTS (SELECT 1 FROM migrations WHERE version = 2)
+                AND NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = current_schema()
+                                AND table_name = 'alerts' AND column_name = 'shared_by'))
+            OR EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = current_schema()
+                       AND table_name = 'alerts' AND column_name = 'shared_by' AND data_type <> 'text') THEN
             RAISE EXCEPTION 'Unrecognized legacy schema, refusing to adopt';
         END IF;
-        ALTER TABLE migrations RENAME TO legacy_schema_history;
         RETURN;
     END IF;
     CREATE TABLE users (

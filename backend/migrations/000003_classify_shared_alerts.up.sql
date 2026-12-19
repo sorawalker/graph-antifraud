@@ -4,3 +4,5 @@ WHERE rule = 'shared' AND shared_by IS NULL;
 
 ALTER TABLE alerts ADD CONSTRAINT alerts_shared_resource
     CHECK ((rule = 'shared') = (shared_by IS NOT NULL));
+
+ALTER TABLE IF EXISTS migrations RENAME TO legacy_schema_history;
