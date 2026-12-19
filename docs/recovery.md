@@ -111,13 +111,13 @@ services:
       - "${RECOVERY_DATA_DIR}:/data"
 YAML
 
-export API_PORT=5311 KAFKA_PORT=29093
+export FRONTEND_PORT=5321 API_PORT=5320 KAFKA_PORT=29093
 docker compose -p "$PROJECT" -f compose.yaml -f "$WORK/compose.recovery.yaml" \
-  up --build --wait --wait-timeout 180 api worker postgres graph kafka
+  up --build --wait --wait-timeout 180 frontend api worker postgres graph kafka
 ```
 
-Проверьте вход, доступность исторических запусков и данных анализа через новый
-порт API. Для этих проверок достаточно API и его зависимостей. При следующих
+Проверьте вход, доступность исторических запусков и данных анализа через
+[приложение на порту 5321](http://127.0.0.1:5321). При следующих
 запусках используйте тот же файл `compose.recovery.yaml`, чтобы API продолжил
 работать с восстановленным каталогом. Сохраните исходные архивы и исходный
 ключ отдельно. Целевое хранилище содержит восстановленные исходники, а его

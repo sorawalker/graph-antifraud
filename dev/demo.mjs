@@ -149,6 +149,13 @@ async function provision(admin, analyst, auditor) {
 
   const truth = JSON.parse(fixture('truth'))
   const keys = new Set(truth.map((t) => [t.rule, ...t.ids].join('/')))
+  const decisionsFor = (alerts) =>
+    ['confirmed', 'rejected'].map((status) => ({
+      status,
+      hit: alerts.find((a) => keys.has([a.rule, ...a.ids].join('/')) === (status === 'confirmed')),
+    }))
+  const skipDecisions = () =>
+    console.log('Решения по сигналам расходятся с учебным сценарием. Сценарий пропущен.')
   if (!existsSync(file)) {
     const password = () => randomBytes(16).toString('hex')
     writeFileSync(file, `DEMO_ANALYST_PASSWORD=${password()}\nDEMO_AUDITOR_PASSWORD=${password()}\n`, {
@@ -174,14 +181,41 @@ async function provision(admin, analyst, auditor) {
     const account = existing(credentials.login)
     if (account) assert.equal((await api('/login', credentials)).id, account.id)
   }
+  const currentAlerts = runs.length ? await admin('/alerts') : []
+  const reviewed = currentAlerts.filter((alert) => alert.status !== 'new')
+  const audit = reviewed.length || incrementalCopy ? await admin('/audit') : []
+  const previousResult = runs.find((run) => run.version_id === derived?.id && run.status === 'done')
+  const previousDecisions = previousResult
+    ? decisionsFor(currentAlerts.filter((alert) => alert.run_id === previousResult.id))
+    : []
+  const [confirmation, rejection] = previousDecisions
   if (
-    incrementalCopy &&
-    (await admin('/audit')).some(
-      (entry) => entry.action === 'backup.verify' && entry.detail.startsWith(incrementalCopy.id + ' · '),
-    )
-  ) {
-    console.log(`Демонстрационный сценарий уже выполнен. Учётные записи находятся в ${file}.`)
-    return
+    previousDecisions.some(({ hit }) => !hit) ||
+    reviewed.some(
+      (alert) =>
+        !previousDecisions.some(
+          ({ hit, status }) => hit.id === alert.id && [status, 'review'].includes(alert.status),
+        ) ||
+        audit.some(
+          (entry) =>
+            entry.action === 'alert.decision' &&
+            entry.detail.startsWith(alert.id + ' · ') &&
+            entry.user !== 'analyst',
+        ),
+    ) ||
+    (rejection && rejection.hit.status !== 'new' && confirmation.hit.status !== 'confirmed')
+  )
+    return skipDecisions()
+  if (incrementalCopy) {
+    if (previousDecisions.some(({ hit, status }) => hit.status !== status)) return skipDecisions()
+    const data = await auditor('/dashboard')
+    if (data.confirmed !== 1 || data.alerts !== currentAlerts.length) return skipDecisions()
+    const transfers = versions.reduce((sum, version) => sum + version.quality.valid, 0)
+    const detail = `${incrementalCopy.id} · ${versions.length} версий · ${transfers} переводов · ${data.alerts} сигналов`
+    if (audit.some((entry) => entry.action === 'backup.verify' && entry.detail === detail)) {
+      console.log(`Демонстрационный сценарий уже выполнен. Учётные записи находятся в ${file}.`)
+      return
+    }
   }
   for (const [api, credentials] of accounts) {
     if (!existing(credentials.login)) await api('/register', credentials)
@@ -221,23 +255,23 @@ async function provision(admin, analyst, auditor) {
   const result = await analyze(analyst, clean, runs)
   const alerts = await analyst('/alerts?run_id=' + result.id)
   assert.equal(result.alert_count, alerts.length)
-  for (const status of ['confirmed', 'rejected']) {
-    const hit = alerts.find((a) => keys.has([a.rule, ...a.ids].join('/')) === (status === 'confirmed'))
+  for (const { hit, status } of decisionsFor(alerts)) {
     assert.ok(hit)
     if (hit.status === status) continue
     const path = '/alerts/' + hit.id
     if (hit.status === 'new') await analyst(path, { status: 'review' }, 'PATCH')
     await analyst(path, { status }, 'PATCH')
   }
+  if ((await auditor('/dashboard')).confirmed !== 1) return skipDecisions()
   const backup = incrementalCopy ?? (await admin('/backups', { kind: 'incremental' }))
   assert.equal(backup.parent, full.id)
   const restored = await admin('/backups/' + backup.id + '/restore', {})
   const data = await auditor('/dashboard')
+  if (data.confirmed !== 1) return skipDecisions()
   assert.equal(restored.versions, 5)
   assert.equal(restored.alerts, data.alerts)
   assert.equal(restored.nodes, data.nodes)
   assert.equal(restored.edges, data.edges)
-  assert.equal(data.confirmed, 1)
   console.log(
     `Готово. Учётные записи analyst и auditor находятся в ${file}. Сигналы по версиям 1 и 2 — ${baseline.alert_count} и ${result.alert_count}.`,
   )

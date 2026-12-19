@@ -47,7 +47,11 @@ data: init
 	@mkdir -p .cache/data
 	docker compose run --rm -T --build --no-deps --user "$$(id -u):$$(id -g)" -v "$(CURDIR)/.cache/data:/results" api generate -seed $(SEED) -groups $(GROUPS) -out /results
 
-demo: up data
+demo: init
+	@flock -n -E 75 dev/local/demo.lock $(MAKE) --no-print-directory fill-demo
+
+.PHONY: fill-demo
+fill-demo: up data
 	@address=$$(docker compose port frontend 8080) && FRONTEND_PORT=$${address##*:} node --env-file=dev/local/admin.env dev/demo.mjs
 
 experiment: up data

@@ -2,7 +2,7 @@
 
 Из корня репозитория выполните:
 
-    make init
+    make data
     export API_PORT=16310 POSTGRES_PORT=16434 NEO4J_PORT=19687 NEO4J_HTTP_PORT=19474
     export KAFKA_PORT=39662 DEV_SUBNET=10.224.207.0/28
     docker compose -p graph-antifraud-latency up --build --wait --wait-timeout 180 api worker
