@@ -45,6 +45,9 @@ func run(ctx context.Context) error {
 	if err = analysis.Init(ctx, connections.Graph); err != nil {
 		return err
 	}
+	if err = analysis.UpgradeAlerts(ctx, connections.Graph); err != nil {
+		return err
+	}
 	svc := &app.Server{Connections: connections, Vault: vault}
 	server := &http.Server{Addr: ":8080", Handler: svc.Router(), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 30 * time.Second, WriteTimeout: 150 * time.Second, IdleTimeout: 60 * time.Second}
 

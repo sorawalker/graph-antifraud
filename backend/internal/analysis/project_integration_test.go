@@ -142,3 +142,27 @@ func TestProjectAndDetect(t *testing.T) {
 		t.Fatalf("empty version signals = (%v, %v)", signals, err)
 	}
 }
+
+func TestGraphUpgradeKeepsStoredResource(t *testing.T) {
+	ctx := t.Context()
+	driver, err := neo4j.NewDriver(os.Getenv("NEO4J_TEST_URI"), neo4j.NoAuth())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = driver.Close(context.Background()) }()
+	version := "migration-" + time.Now().UTC().Format(time.RFC3339Nano)
+	defer func() { _ = DeleteVersion(context.Background(), driver, version) }()
+	params := map[string]any{"version": version}
+	if _, err := neo4j.ExecuteQuery(ctx, driver, `
+ CREATE (:Projected:Alert {dataset_version:$version, id:'old', rule:'shared',explanation:'3 разных клиентов использовали общий IP-адрес для переводов на счёт X за 60 мин.'}),
+ (:Projected:Alert {dataset_version:$version, id:'current', rule:'shared',shared_by:'ip',explanation:'other language'})`, params, neo4j.EagerResultTransformer); err != nil {
+		t.Fatal(err)
+	}
+	if err := UpgradeAlerts(ctx, driver); err != nil {
+		t.Fatal(err)
+	}
+	result, err := neo4j.ExecuteQuery(ctx, driver, "MATCH (a:Alert {dataset_version:$version, shared_by:'ip'}) RETURN a.id", params, neo4j.EagerResultTransformer)
+	if err != nil || len(result.Records) != 2 {
+		t.Fatalf("expected old and current resource in graph: %+v, %v", result, err)
+	}
+}

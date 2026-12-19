@@ -26,6 +26,16 @@ func Init(ctx context.Context, driver neo4j.Driver) error {
 	return nil
 }
 
+// UpgradeAlerts fills the missing technical attribute on v1 projections.
+func UpgradeAlerts(ctx context.Context, driver neo4j.Driver) error {
+	_, err := neo4j.ExecuteQuery(ctx, driver, `
+ MATCH (a:Projected:Alert {rule:'shared'})
+ WHERE coalesce(a.shared_by,'') = ''
+ SET a.shared_by = CASE WHEN a.explanation CONTAINS 'общий IP-адрес' THEN 'ip' ELSE 'device' END
+ `, nil, neo4j.EagerResultTransformer)
+	return err
+}
+
 const projectTransfers = `
 UNWIND $rows AS row
 MERGE (tx:Transaction {dataset_version: $version, id: row.id})

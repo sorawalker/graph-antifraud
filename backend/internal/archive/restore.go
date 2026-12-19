@@ -257,6 +257,9 @@ func restore(ctx context.Context, tx pgx.Tx, assets *restoreAssets, state snapsh
 	if len(state[sources]) != len(state["versions"]) {
 		return Report{}, errors.New("число исходников не совпадает с числом версий набора")
 	}
+	if _, err := tx.Exec(ctx, store.BackfillSharedBy); err != nil {
+		return Report{}, err
+	}
 	signals, err := restoreSignals(ctx, tx)
 	if err != nil {
 		return Report{}, err

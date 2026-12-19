@@ -20,8 +20,12 @@ import (
 //go:embed schema.sql
 var schemaV1 string
 
+const schemaV2 = "ALTER TABLE alerts ADD COLUMN IF NOT EXISTS shared_by text CHECK (shared_by IN ('ip','device'));"
+
+// BackfillSharedBy upgrades alerts after the rows of a legacy backup have been verified.
+//
 //go:embed shared_by.sql
-var schemaV2 string
+var BackfillSharedBy string
 
 var Schema = schemaV1 + "\n" + schemaV2
 
@@ -31,7 +35,7 @@ func Migrate(ctx context.Context, db *pgxpool.Pool) error {
    CREATE TABLE IF NOT EXISTS migrations (version int PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())`); err != nil {
 			return err
 		}
-		for i, statement := range []string{schemaV1, schemaV2} {
+		for i, statement := range []string{schemaV1, schemaV2 + "\n" + BackfillSharedBy} {
 			version := i + 1
 			var installed bool
 			if err := tx.QueryRow(ctx, "SELECT EXISTS(SELECT 1 FROM migrations WHERE version=$1)", version).Scan(&installed); err != nil {

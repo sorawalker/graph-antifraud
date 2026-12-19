@@ -92,12 +92,14 @@ func TestBackupAndRestorePostgresNeo4j(t *testing.T) {
 	}
 	exec("UPDATE runs SET status='done'")
 	signals := []analysis.Signal{
-		{Rule: "cycle", IDs: []string{"test"}, Explanation: "first signal"},
+		{Rule: "shared", IDs: []string{"test"}, Explanation: "3 разных клиентов использовали общее устройство для переводов за 60 мин."},
 		{Rule: "shared", SharedBy: "ip", IDs: []string{"test2"}, Explanation: "second signal"},
 	}
 	for _, signal := range signals {
 		exec("INSERT INTO alerts (id,run_id,rule,ids,explanation,shared_by) VALUES ($1,$2,$3,$4,$5,NULLIF($6,''))", signal.Key(run), run, signal.Rule, signal.IDs, signal.Explanation, signal.SharedBy)
 	}
+	// First row has the legacy v1 representation, without a shared_by field.
+	signals[0].SharedBy = "device"
 	if err := vault.Write(objectName(strings.Repeat("x", 26)), []byte("{}")); err != nil {
 		t.Fatal(err)
 	}
@@ -138,7 +140,7 @@ func TestBackupAndRestorePostgresNeo4j(t *testing.T) {
 		t.Fatalf("verification modified live graph: nodes=%d, edges=%d, err=%v", nodes, edges, err)
 	}
 
-	missingEvidence := analysis.Signal{Rule: "cycle", IDs: []string{"absent"}, Explanation: "invalid evidence"}
+	missingEvidence := analysis.Signal{Rule: "shared", IDs: []string{"absent"}, Explanation: "invalid evidence"}
 	exec("UPDATE alerts SET id=$1, ids=$2 WHERE id=$3", missingEvidence.Key(run), missingEvidence.IDs, signals[0].Key(run))
 	broken, err := Create(ctx, s, vault, "incremental")
 	if err != nil {
@@ -217,6 +219,10 @@ func TestBackupAndRestorePostgresNeo4j(t *testing.T) {
 		if err != nil || len(result.Records) != 1 {
 			t.Fatalf("recovered graph lost signal evidence for %q: %v", signal.IDs[0], err)
 		}
+	}
+	var legacy string
+	if err := recoveredDB.QueryRow(ctx, "SELECT shared_by FROM alerts WHERE id=$1", signals[0].Key(run)).Scan(&legacy); err != nil || legacy != "device" {
+		t.Fatalf("recovered SQL did not upgrade legacy alert: %q, err=%v", legacy, err)
 	}
 	var alertStatus string
 	if err := recoveredDB.QueryRow(ctx, "SELECT status FROM alerts").Scan(&alertStatus); err != nil || alertStatus != "review" {
