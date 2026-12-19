@@ -1,0 +1,88 @@
+.costs td {
+  white-space: nowrap;
+}
+.eco-groups {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 22px;
+}
+.eco-groups > div {
+  padding-right: 22px;
+  border-right: 1px solid var(--line);
+}
+.eco-groups > div:last-child {
+  padding: 0;
+  border: none;
+}
+.eco-groups strong {
+  display: block;
+  font-size: 26px;
+  letter-spacing: -0.035em;
+  margin-top: 8px;
+}
+.meter {
+  height: 5px;
+  border-radius: 20px;
+  background: #eff2f8;
+  margin: 6px 0 14px;
+  overflow: hidden;
+}
+.meter div {
+  height: 100%;
+  background: #4165dc;
+  border-radius: 20px;
+}
+.eco-groups dl {
+  display: grid;
+  gap: 8px;
+  font-size: 13px;
+}
+.eco-groups dt {
+  color: var(--muted);
+}
+.eco-groups dd {
+  font-weight: 700;
+}
+.suggest {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+}
+.suggest .hint {
+  max-width: 74ch;
+}
+.suggest .actions {
+  gap: 6px;
+}
+@media (max-width: 1210px) {
+  .eco-groups > div {
+    padding-right: 12px;
+  }
+  .eco-groups {
+    gap: 12px;
+  }
+  .eco-groups dl {
+    font-size: 12px;
+  }
+}
+@media (max-width: 790px) {
+  .eco-groups {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .eco-groups > div {
+    padding: 0 0 15px;
+    border-bottom: 1px solid var(--line);
+    border-right: none;
+  }
+  .suggest {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .suggest .actions {
+    justify-content: flex-start;
+  }
+}

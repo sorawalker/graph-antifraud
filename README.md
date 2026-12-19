@@ -36,10 +36,10 @@ make demo
 
 ## Устройство
 
-- [Сервер](backend/internal/app/) на Go и Gin проверяет запросы, принимает CSV и JSON, создаёт неизменяемые версии, отдаёт отчёты и управляет копиями. [OpenAPI](contracts/openapi.yaml) служит источником типов клиента.
+- [Сервер](backend/internal/app/) на Go и Gin проверяет запросы, принимает CSV и JSON, создаёт неизменяемые версии, отдаёт отчёты и управляет копиями. [OpenAPI](contracts/openapi.yaml) описывает HTTP-интерфейс. Orval генерирует TypeScript-типы, функции запросов и хуки TanStack Query.
 - PostgreSQL хранит каталог, учётные записи, журнал, запуски, решения и историю показателей. Запись задания и строки в таблице `outbox` выполняется в одной транзакции.
 - [Обработчик](backend/internal/queue/) отправляет задания в Kafka и читает их из очереди. [Правила на Cypher и Go](backend/internal/analysis/) работают с графом одной версии в Neo4j. Повторная доставка завершённого задания сохраняет прежний результат.
-- [Клиент](frontend/src/) использует React, TypeScript, Vite и Cytoscape.js. В Docker Nginx раздаёт приложение и проксирует запросы к API.
+- [Клиент](docs/frontend.md) на React и TypeScript организован по Feature-Sliced Design. Vite собирает приложение, Cytoscape.js визуализирует связи. В Docker Nginx раздаёт приложение и проксирует запросы к API.
 - [Расчёт индекса](backend/internal/ecology/report.go) учитывает доли повторов R, неактивных версий S и дефектов D. Формула E = 100 × (1 − 0,30R − 0,20S − 0,50D). У пустого каталога значение отсутствует.
 
 ## Формат данных
@@ -55,13 +55,13 @@ t1,a1,a2,c1,c2,12500,RUB,2025-01-15T09:00:00Z,d1,192.0.2.1
 
 ## Разработка
 
-Для локальных проверок нужны Go 1.26.1 с компилятором C, Node.js 24 и Corepack. Версия pnpm закреплена в корневом `package.json`. Make загружает зависимости по lock-файлу, генерирует TypeScript-типы и устанавливает golangci-lint в `.cache/`. Для браузерных тестов укажите `CHROME_BIN` или установите Chromium командой `corepack pnpm -C frontend exec playwright install chromium` после `make install`.
+Для локальных проверок нужны Go 1.26.1 с компилятором C, Node.js 24 и Corepack. Версия pnpm закреплена в корневом `package.json`. Make загружает зависимости по lock-файлу, генерирует клиент по контракту и устанавливает golangci-lint в `.cache/`. Для браузерных тестов укажите `CHROME_BIN` или установите Chromium командой `corepack pnpm -C frontend exec playwright install chromium` после `make install`.
 
 | Команда | Действие |
 |---|---|
-| `make up` / `make logs` | Запуск шести сервисов / просмотр журналов |
-| `make web` | Клиент Vite на [127.0.0.1:5312](http://127.0.0.1:5312) с прокси к работающему API |
-| `make lint` / `make fmt` | Проверка правил / форматирование |
+| `make up` / `make logs` | Применение миграций, запуск шести сервисов / просмотр журналов |
+| `make web` | Клиент Vite на [127.0.0.1:5312](http://127.0.0.1:5312) с прокси к работающему API. Orval следит за изменениями контракта |
+| `make lint` / `make fmt` | Проверка Go, ESLint и границ FSD через Steiger / форматирование |
 | `make test` | Go с детектором гонок и Vitest |
 | `make check` | Линтеры, тесты, инициализация, Compose, go vet, TypeScript и сборка клиента |
 | `make test-integration` | Go с реальными PostgreSQL, Neo4j и Kafka во временной среде |

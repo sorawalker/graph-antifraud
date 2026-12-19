@@ -1,0 +1,12 @@
+.audit-detail {
+  white-space: pre-line;
+}
+
+.audit-time {
+  white-space: nowrap;
+}
+
+.audit-search {
+  flex: 1;
+  max-width: 420px;
+}

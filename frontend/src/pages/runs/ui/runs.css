@@ -1,0 +1,24 @@
+.run-table td {
+  min-width: 127px;
+  vertical-align: top;
+}
+.run-table td:first-child {
+  min-width: 175px;
+  max-width: 300px;
+  overflow-wrap: anywhere;
+}
+.run-table small {
+  display: block;
+  color: var(--muted);
+  margin: 4px 0;
+}
+.run-table .run-error {
+  color: var(--red);
+  max-width: 250px;
+}
+.run-table details {
+  font-size: 12px;
+}
+.run-table summary {
+  font-size: 12px;
+}

@@ -1,13 +1,14 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
-import type { Schemas } from '../src/api'
-import Catalog from '../src/Catalog'
+import type { User, Version, VersionData } from '@/shared/api'
+import { render } from './render'
+import Catalog from '@/pages/catalog'
 
 const id = '325a3587-e799-4daf-a692-5145cdd77f44'
 const timestamp = '2026-10-25T10:00:00Z'
 const quality = { total: 2, valid: 1, missing: 1, invalid: 0, conflict: 0, duplicates: 0 }
-const version: Schemas['Version'] = {
+const version: Version = {
   id,
   series: id,
   revision: 1,
@@ -29,7 +30,7 @@ const version: Schemas['Version'] = {
   archive_days: 30,
   delete_days: 60,
 }
-const contents: Schemas['VersionData'] = {
+const contents: VersionData = {
   quality,
   transfers: [
     {
@@ -47,14 +48,17 @@ const contents: Schemas['VersionData'] = {
   ],
   issues: [{ row: 3, reason: 'Пропуск' }],
 }
-const user: Schemas['User'] = { id: 'user', login: 'owner', role: 'analyst' }
+const user: User = { id: 'user', login: 'owner', role: 'analyst' }
 
 function server(selected = version) {
   const request = vi.fn(async (path: string, init?: RequestInit) => {
     if (path === '/api/versions' && init?.method === 'GET') return Response.json([selected])
     if (path === '/api/versions/' + id && init?.method === 'GET') return Response.json(contents)
     if (path === '/api/sample?format=csv&dirty=true')
-      return Object.assign(new Response(), { blob: async () => new Blob(['данные']) })
+      return Object.assign(
+        new Response(null, { headers: { 'Content-Type': 'application/octet-stream' } }),
+        { blob: async () => new Blob(['данные']) },
+      )
     if (init?.method === 'POST' || init?.method === 'PUT' || init?.method === 'DELETE')
       return Response.json({ ...selected, id: 'new-version' })
     return new Response(null, { status: 404 })
@@ -92,12 +96,13 @@ afterEach(() => {
 
 describe('каталог', () => {
   it('оставляет аудитору просмотр карточки и переводов', async () => {
-    server()
+    const request = server()
     render(<Catalog id={id} user={{ ...user, role: 'auditor' }} />)
     expect(await screen.findByText('transfer-1')).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Добавить перевод' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Скачать исходник' })).toBeNull()
     expect(screen.queryByRole('link', { name: 'Запустить анализ' })).toBeNull()
+    expect(request.mock.calls.map(([path]) => path)).toEqual(['/api/versions/' + id, '/api/versions'])
   })
 
   it('показывает секунды и наносекунды перевода в таблице', async () => {

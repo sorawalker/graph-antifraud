@@ -1,0 +1,26 @@
+.author {
+  padding: 30px;
+  max-width: 780px;
+  line-height: 1.75;
+  gap: 22px;
+  overflow-wrap: anywhere;
+}
+.author .row {
+  gap: 16px;
+}
+.author p {
+  color: #4d5e79;
+}
+.author .subject-icon {
+  width: 50px;
+  height: 50px;
+  border-radius: 13px;
+}
+.author h3 {
+  margin-bottom: 5px;
+}
+@media (max-width: 620px) {
+  .author {
+    padding: 18px;
+  }
+}

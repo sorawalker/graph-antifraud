@@ -14,6 +14,6 @@ coverage/
 *.out
 *.log
 .DS_Store
-frontend/src/schema.d.ts
+frontend/src/shared/api/generated/
 test-results/
 playwright-report/

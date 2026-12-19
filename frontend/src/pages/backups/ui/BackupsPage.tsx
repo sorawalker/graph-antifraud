@@ -1,0 +1,186 @@
+import { useState, type FormEvent } from 'react'
+import { DatabaseBackup } from 'lucide-react'
+import {
+  createBackup,
+  useListBackups,
+  verifyBackupRestore,
+  type BackupKind,
+  type RestoreReport,
+} from '@/shared/api'
+import { bytes, date } from '@/shared/lib'
+import { Empty, Loading, Notice, notify } from '@/shared/ui'
+import { RestoreResult } from './RestoreResult'
+import './backups.css'
+
+const backupKinds: Record<BackupKind, string> = {
+  full: 'Полная',
+  incremental: 'Инкрементальная',
+}
+
+export function BackupsPage() {
+  const { data, error, isPending, isFetching, refetch } = useListBackups()
+  const [selectedKind, setKind] = useState<BackupKind>('full')
+  const [pending, setPending] = useState<'create' | 'restore'>()
+  const [actionError, setActionError] = useState<unknown>(null)
+  const [result, setResult] = useState<{ id: string; report: RestoreReport }>()
+  const canIncrement = data?.some((backup) => !('error' in backup))
+  const kind = canIncrement ? selectedKind : 'full'
+
+  async function create(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setPending('create')
+    setActionError(null)
+    try {
+      await createBackup({ kind })
+      void refetch()
+      notify('Резервная копия создана')
+    } catch (error) {
+      setActionError(error)
+    } finally {
+      setPending(undefined)
+    }
+  }
+
+  async function restore(id: string) {
+    setPending('restore')
+    setActionError(null)
+    setResult(undefined)
+    try {
+      const report = await verifyBackupRestore(id)
+      setResult({ id, report })
+    } catch (error) {
+      setActionError(error)
+      void refetch()
+    } finally {
+      setPending(undefined)
+    }
+  }
+
+  return (
+    <div className="stack wrap-anywhere">
+      <form className="panel pad stack" onSubmit={(event) => void create(event)}>
+        <div>
+          <h2>Создание копии</h2>
+          <p className="muted small section-description">
+            Полная копия сохраняет всё состояние. Инкрементальная сохраняет изменения после предыдущей
+            копии.
+          </p>
+        </div>
+        <div className="backups-form-row">
+          <label>
+            Тип резервной копии
+            <select
+              value={kind}
+              disabled={!!pending || isFetching}
+              onChange={(event) => setKind(event.currentTarget.value as BackupKind)}
+            >
+              <option value="full">Полная</option>
+              <option value="incremental" disabled={!canIncrement}>
+                Инкрементальная
+              </option>
+            </select>
+          </label>
+          <button type="submit" className="primary" disabled={!!pending || isFetching}>
+            <DatabaseBackup size={16} aria-hidden="true" />
+            {pending === 'create' ? 'Создаём копию…' : 'Создать копию'}
+          </button>
+        </div>
+        {data && !canIncrement && (
+          <p className="muted small">
+            Для инкрементальной копии нужна целая цепочка. Начните с полной копии.
+          </p>
+        )}
+      </form>
+      <Notice error={error} retry={() => void refetch()} />
+      <Notice error={actionError} />
+      {isPending && <Loading />}
+      {pending === 'restore' && (
+        <p className="panel pad" role="status">
+          Восстанавливаем копию во временной среде…
+        </p>
+      )}
+      {result && <RestoreResult id={result.id} report={result.report} />}
+      {data && (
+        <section className="panel" aria-label="Список резервных копий">
+          <div className="pad">
+            <h2>Список копий</h2>
+            <p className="muted small section-description">
+              Контрольное восстановление проверяет базу данных, граф и исходные файлы в изолированной
+              среде.
+            </p>
+          </div>
+          {data.length ? (
+            <div className="table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Копия</th>
+                    <th scope="col">Размер</th>
+                    <th scope="col">Целостность</th>
+                    <th scope="col">Восстановление</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.map((backup) => {
+                    const damaged = 'error' in backup
+                    const manifest = 'kind' in backup && backup.kind ? backup : undefined
+                    return (
+                      <tr key={backup.id}>
+                        <th scope="row">
+                          {manifest && (
+                            <div>
+                              {backupKinds[manifest.kind]}{' '}
+                              <span className="muted small">{date(manifest.created_at)}</span>
+                            </div>
+                          )}
+                          <span className="mono small">{backup.id}</span>
+                          {!!manifest?.parent && (
+                            <div className="muted small">Предыдущая копия {manifest.parent}</div>
+                          )}
+                        </th>
+                        <td>{manifest ? bytes(manifest.bytes) : '—'}</td>
+                        <td>
+                          <span className={`tag ${damaged ? 'bad' : 'good'}`}>
+                            {damaged ? 'Нарушена' : 'Подтверждена'}
+                          </span>
+                          {damaged && (
+                            <div className="muted small section-description">
+                              {backup.error.startsWith('недоступна родительская копия')
+                                ? 'Недоступна предыдущая копия'
+                                : 'Проверка файла не пройдена'}
+                            </div>
+                          )}
+                          {!damaged && manifest?.sha256 && (
+                            <details className="backups-checksum small">
+                              <summary>Контрольная сумма</summary>
+                              <span className="mono">{manifest.sha256}</span>
+                            </details>
+                          )}
+                        </td>
+                        <td>
+                          {!damaged && (
+                            <button
+                              className="compact"
+                              type="button"
+                              aria-label={`Проверить копию ${backup.id}`}
+                              disabled={!!pending || isFetching}
+                              onClick={() => void restore(backup.id)}
+                            >
+                              Проверить
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <Empty title="Резервных копий пока нет" />
+          )}
+        </section>
+      )}
+    </div>
+  )
+}

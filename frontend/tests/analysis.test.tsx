@@ -1,12 +1,33 @@
 // @vitest-environment jsdom
-import { it, expect, vi, afterEach } from 'vitest'
-import { render, fireEvent, screen, cleanup } from '@testing-library/react'
-import Runs from '../src/Runs'
-import Signals from '../src/Signals'
-import type { Schemas } from '../src/api'
+import { it, expect, vi, beforeAll, afterAll, afterEach } from 'vitest'
+import { fireEvent, screen, cleanup, waitFor } from '@testing-library/react'
+import { StartAnalysis } from '@/features/start-analysis'
+import Runs from '@/pages/runs'
+import Signals from '@/pages/signals'
+import type { User } from '@/shared/api'
+import { render } from './render'
 afterEach(cleanup)
-vi.mock('../src/EvidenceGraph', () => ({ default: () => <div>Связи</div> }))
-const user: Schemas['User'] = { id: '1', login: 'test', role: 'analyst' }
+beforeAll(() => {
+  Object.defineProperties(HTMLDialogElement.prototype, {
+    showModal: {
+      configurable: true,
+      value: function (this: HTMLDialogElement) {
+        this.open = true
+      },
+    },
+    close: {
+      configurable: true,
+      value: function (this: HTMLDialogElement) {
+        this.open = false
+      },
+    },
+  })
+})
+afterAll(() => {
+  Reflect.deleteProperty(HTMLDialogElement.prototype, 'showModal')
+  Reflect.deleteProperty(HTMLDialogElement.prototype, 'close')
+})
+const user: User = { id: '1', login: 'test', role: 'analyst' }
 it('refreshes queued runs and shows the completed result', async () => {
   const run = {
     id: 'r',
@@ -38,6 +59,29 @@ it('refreshes queued runs and shows the completed result', async () => {
   const link = await screen.findByRole('link', { name: /7 сигналов/ }, { timeout: 3500 })
   expect(link.getAttribute('href')).toBe('#/signals?run=r')
 })
+
+it('starts analysis for the selected version with the form parameters', async () => {
+  const version = { id: 'version', name: 'Тест', revision: 1, quality: { valid: 3, total: 3 } }
+  const fetch = vi.fn<(path: string, init?: RequestInit) => Promise<Response>>(async (path) => {
+    if (path === '/api/versions') return Response.json([version])
+    if (path === '/api/versions/version/runs') return Response.json({ id: 'r' }, { status: 202 })
+    return Response.json([])
+  })
+  vi.stubGlobal('fetch', fetch)
+  const onCreated = vi.fn()
+  const onClose = vi.fn()
+  render(<StartAnalysis version={version.id} onCreated={onCreated} onClose={onClose} />)
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Запустить анализ' }))
+  const request = fetch.mock.calls.find(([path]) => path === '/api/versions/version/runs')
+  expect(request?.[1]).toMatchObject({
+    method: 'POST',
+    body: '{"window_minutes":60,"tolerance_percent":5,"min_clients":3}',
+  })
+  await waitFor(() => expect(onCreated).toHaveBeenCalledOnce())
+  expect(onClose).toHaveBeenCalledOnce()
+})
+
 const detail = {
   alert: {
     id: 'b'.repeat(64),
@@ -57,6 +101,7 @@ it('hides decision actions for auditors', async () => {
   vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(Response.json(detail)))
   render(<Signals user={{ ...user, role: 'auditor' }} id={detail.alert.id} run="" />)
   expect(await screen.findByText('Три перевода')).toBeTruthy()
+  expect(await screen.findByText('Нет переводов для отображения.')).toBeTruthy()
   expect(screen.queryByText('Взять на проверку')).toBeNull()
 })
 it('can only confirm a signal after review', async () => {

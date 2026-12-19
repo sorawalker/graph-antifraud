@@ -1,0 +1,15 @@
+.catalog-confirm {
+  background: var(--bg);
+  padding: 12px;
+  border-radius: 9px;
+}
+.catalog-confirm input {
+  flex: 0 0 auto;
+}
+
+.catalog-fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}

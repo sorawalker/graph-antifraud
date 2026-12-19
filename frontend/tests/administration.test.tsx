@@ -1,7 +1,12 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
-import Administration from '../src/Administration'
+import AuditPage from '@/pages/audit'
+import BackupsPage from '@/pages/backups'
+import SettingsPage from '@/pages/settings'
+import UsersPage from '@/pages/users'
+
+import { render } from './render'
 
 const admin = { id: '1', login: 'admin', role: 'admin' } as const
 const createdAt = '2026-01-01T10:00:00Z'
@@ -35,7 +40,7 @@ it('обновляет сессию после изменения собстве
     role: 'auditor',
   })
   const refreshUser = vi.fn()
-  render(<Administration page="users" user={admin} refreshUser={refreshUser} />)
+  render(<UsersPage user={admin} refreshUser={refreshUser} />)
 
   const row = within(await screen.findByRole('row', { name: /^admin / }))
   fireEvent.change(row.getByRole('combobox'), { target: { value: 'auditor' } })
@@ -53,7 +58,7 @@ it('даёт аудитору найти событие по русскому н
     { id: '1', user: 'admin', action: 'backup.full', detail: 'copy', created_at: createdAt },
     { id: '2', user: 'admin', action: 'login', detail: '', created_at: createdAt },
   ])
-  render(<Administration page="audit" user={{ ...admin, role: 'auditor' }} refreshUser={vi.fn()} />)
+  render(<AuditPage />)
 
   expect(await screen.findByText('Вход в систему')).toBeTruthy()
   fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'полной' } })
@@ -71,7 +76,7 @@ it('показывает повреждённую копию и результа
     edges: 5,
     rows: { versions: 3 },
   })
-  render(<Administration page="backups" user={admin} refreshUser={vi.fn()} />)
+  render(<BackupsPage />)
 
   const broken = within(await screen.findByRole('row', { name: /broken/ }))
   expect(broken.getByText('Нарушена')).toBeTruthy()
@@ -87,7 +92,7 @@ it('показывает повреждённую копию и результа
 
 it('создаёт инкрементальную копию при наличии целой цепочки', async () => {
   const fetcher = mockFetch([{ id: 'broken', error: 'checksum mismatch' }, intactBackup])
-  render(<Administration page="backups" user={admin} refreshUser={vi.fn()} />)
+  render(<BackupsPage />)
   await screen.findByText('intact')
 
   fireEvent.change(screen.getByRole('combobox', { name: 'Тип резервной копии' }), {
@@ -99,6 +104,9 @@ it('создаёт инкрементальную копию при наличи
       '/api/backups',
       expect.objectContaining({ method: 'POST', body: JSON.stringify({ kind: 'incremental' }) }),
     ]),
+  )
+  await waitFor(() =>
+    expect(fetcher.mock.calls.filter(([, init]) => init?.method === 'GET')).toHaveLength(2),
   )
 })
 
@@ -115,7 +123,7 @@ it('сохраняет тариф, удельный расход и все тр�
   }
   const expected = { ...settings, rub_per_gb: 3.5 }
   const fetcher = mockFetch(settings, expected)
-  render(<Administration page="settings" user={admin} refreshUser={vi.fn()} />)
+  render(<SettingsPage editable />)
 
   expect(
     (await screen.findByRole<HTMLInputElement>('spinbutton', { name: /Расход энергии/ })).value,

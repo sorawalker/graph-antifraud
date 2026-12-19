@@ -4,7 +4,7 @@ import tseslint from 'typescript-eslint'
 import hooks from 'eslint-plugin-react-hooks'
 
 export default defineConfig(
-  { ignores: ['dist/', 'src/schema.d.ts', 'test-results/', 'playwright-report/'] },
+  { ignores: ['dist/', 'src/shared/api/generated/**', 'test-results/', 'playwright-report/'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {

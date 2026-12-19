@@ -8,7 +8,8 @@
 !frontend/index.html
 !frontend/public/**
 !frontend/src/**
+!frontend/orval.config.ts
 !frontend/vite.config.ts
 !frontend/tsconfig.json
 !frontend/nginx.conf
-frontend/src/schema.d.ts
+frontend/src/shared/api/generated/

@@ -763,7 +763,8 @@ components:
           description: Имя скачиваемого файла
           schema: {type: string}
       content:
-        application/octet-stream: {}
+        application/octet-stream:
+          schema: {type: string, format: binary}
     Dashboard:
       description: Текущие показатели и история
       content:

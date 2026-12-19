@@ -1,0 +1,154 @@
+.login {
+  display: grid;
+  grid-template-columns: 1fr 1.08fr;
+  min-height: 100dvh;
+  padding: 18px;
+  background: white;
+}
+.entry,
+.auth-example {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.entry {
+  padding: 34px clamp(36px, 5.2vw, 104px) 25px;
+}
+.login-box {
+  width: 100%;
+  max-width: 382px;
+  align-self: center;
+  margin: 54px auto;
+}
+.login-box h1 {
+  font-size: 36px;
+  font-weight: 800;
+  letter-spacing: -0.046em;
+}
+.login-box > p {
+  color: var(--muted);
+  line-height: 1.65;
+  margin-top: 11px;
+  font-size: 15px;
+  max-width: 360px;
+}
+.login-box form {
+  padding: 33px 0 12px;
+  gap: 21px;
+}
+.login-box label {
+  gap: 9px;
+  font-size: 14px;
+}
+.login-box input[name] {
+  padding: 13px 15px;
+  border-radius: 10px;
+  min-height: 50px;
+}
+.login-box button.primary {
+  font-size: 15px;
+  min-height: 50px;
+  margin-top: 4px;
+  border-radius: 10px;
+}
+.password {
+  position: relative;
+  margin-top: 9px;
+}
+.password input[name] {
+  padding-right: 50px;
+}
+.password button {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+.password svg {
+  width: 19px;
+}
+.login-box .switch-mode {
+  text-align: center;
+  font-size: 14px;
+  margin: 14px auto 0;
+}
+.entry footer {
+  font-size: 12px;
+  color: var(--muted);
+}
+.auth-example {
+  position: relative;
+  overflow: hidden;
+  border-radius: 24px;
+  padding: clamp(32px, 4vw, 70px);
+  isolation: isolate;
+  color: #fff;
+  background: radial-gradient(ellipse at 70% 22%, #365eee 0%, #1d44c2 48%, #112980 100%);
+}
+.example-top {
+  font-size: 14px;
+  color: #e2efff;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  font-weight: 650;
+}
+.example-signal {
+  width: 9px;
+  height: 9px;
+  background: #affde0;
+  box-shadow: 0 0 0 5px #adf6dc25;
+  border-radius: 100%;
+}
+.example-graph {
+  align-self: center;
+  margin: 12px 0;
+  width: calc(100% + 116px);
+  max-height: min(56vh, 660px);
+  min-height: 285px;
+  mask-image: radial-gradient(ellipse 66% 61% at 50% 50%, #000 65%, transparent 98%);
+}
+.example-note {
+  width: min(100%, 490px);
+}
+.example-note h2 {
+  font-size: clamp(22px, 2.3vw, 34px);
+  letter-spacing: -0.042em;
+}
+.example-note p {
+  font-size: clamp(14px, 1.15vw, 17px);
+  line-height: 1.7;
+  color: #deebff;
+  margin-top: 12px;
+}
+@media (max-width: 880px) {
+  .login {
+    display: block;
+    padding: 0;
+  }
+  .auth-example {
+    display: none;
+  }
+  .entry {
+    min-height: 100dvh;
+    padding: 30px clamp(20px, 7vw, 72px);
+  }
+  .login-box h1 {
+    font-size: 30px;
+  }
+}
+@media (max-width: 620px) {
+  .login-box {
+    margin: 40px auto;
+  }
+}
+.entry .brand img {
+  width: 43px;
+  height: 43px;
+}
+.entry .brand span {
+  font-size: 25px;
+}
+.entry .brand small {
+  font-size: 12px;
+}
