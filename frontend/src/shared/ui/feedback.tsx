@@ -1,5 +1,5 @@
 import { message } from '@/shared/api'
-import { AlertCircle, LoaderCircle } from 'lucide-react'
+import { AlertCircle } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 function revealFormError(element: HTMLDivElement | null) {
@@ -30,11 +30,85 @@ export function Notice({ error, retry }: { error: unknown; retry?: () => void })
     </div>
   )
 }
-export function Loading({ children = 'Загружаем данные…' }: { children?: ReactNode }) {
+const rows = (
+  <div className="skeleton-rows">
+    {[0, 1, 2, 3, 4].map((row) => (
+      <div key={row}>
+        <i />
+        <i />
+        <i />
+        <i />
+      </div>
+    ))}
+  </div>
+)
+const summary = (
+  <div className="skeleton-summary">
+    <i />
+    <i />
+    <i />
+    <i />
+  </div>
+)
+const fields = (
+  <div className="skeleton-fields">
+    <i />
+    <i />
+    <i />
+  </div>
+)
+const graph = (
+  <div className="skeleton-graph">
+    <i />
+    <i />
+  </div>
+)
+const skeletons = {
+  table: rows,
+  dashboard: (
+    <>
+      {summary}
+      {rows}
+      <div className="skeleton-charts">
+        <i />
+        <i />
+      </div>
+    </>
+  ),
+  form: fields,
+  profile: (
+    <div className="skeleton-profile">
+      <i />
+      {fields}
+    </div>
+  ),
+  graph,
+  detail: (
+    <>
+      {summary}
+      {rows}
+    </>
+  ),
+  investigation: (
+    <>
+      {summary}
+      {graph}
+      {rows}
+    </>
+  ),
+}
+
+export function Loading({
+  children = 'Загружаем данные…',
+  variant = 'table',
+}: {
+  children?: string
+  variant?: keyof typeof skeletons
+}) {
   return (
-    <div className="loading" role="status">
-      <LoaderCircle className="spin" size={20} aria-hidden="true" />
-      {children}
+    <div className="skeleton" role="status">
+      <span>{children}</span>
+      <div aria-hidden="true">{skeletons[variant]}</div>
     </div>
   )
 }

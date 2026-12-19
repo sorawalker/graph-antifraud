@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useId, useMemo, useState } from 'react'
 import { categories, kinds } from '@/entities/dataset'
 import type { EcologyReport, Snapshot } from '@/shared/api'
 import { date, bytes, pct, num } from '@/shared/lib'
@@ -24,23 +24,33 @@ export function HistoryChart({ history }: { history: Snapshot[] }) {
   const [metric, setMetric] = useState<Metric>('bytes')
   const [focus, setFocus] = useState<number>()
   const timeline = useId()
-  const points = history.map((item) => item[metric])
-  const max = Math.max(
-    metric === 'score' ? 100 : metric === 'bytes' ? 1 : 0.01,
-    ...points.map((v) => v ?? 0),
-  )
-  const width = Math.max(1, history.length - 1)
+  const { points, max, width, x, y, path, caption, tableRows } = useMemo(() => {
+    const points = history.map((item) => item[metric])
+    const max = Math.max(
+      metric === 'score' ? 100 : metric === 'bytes' ? 1 : 0.01,
+      ...points.map((v) => v ?? 0),
+    )
+    const width = Math.max(1, history.length - 1)
+    function caption(v: number | null) {
+      if (v === null) return 'Нет оценки'
+      if (metric === 'score') return num(v) + ' из 100'
+      return metric === 'bytes' ? bytes(v) : pct(v)
+    }
+    const x = (i: number) => (history.length === 1 ? 50 : (100 * i) / width)
+    const y = (v: number) => 100 - (100 * v) / max
+    const path = points
+      .map((v, i) => (v === null ? '' : (points[i - 1] == null ? 'M' : 'L') + x(i) + ' ' + y(v)))
+      .join(' ')
+    const tableRows = history.map((item, i) => (
+      <tr key={item.id}>
+        <td>{i + 1}</td>
+        <td>{date(item.created_at)}</td>
+        <td>{caption(points[i])}</td>
+      </tr>
+    ))
+    return { points, max, width, x, y, path, caption, tableRows }
+  }, [history, metric])
   const index = Math.min(focus ?? width, history.length - 1)
-  function caption(v: number | null) {
-    if (v === null) return 'Нет оценки'
-    if (metric === 'score') return num(v) + ' из 100'
-    return metric === 'bytes' ? bytes(v) : pct(v)
-  }
-  const x = (i: number) => (history.length === 1 ? 50 : (100 * i) / width)
-  const y = (v: number) => 100 - (100 * v) / max
-  const path = points
-    .map((v, i) => (v === null ? '' : (points[i - 1] == null ? 'M' : 'L') + x(i) + ' ' + y(v)))
-    .join(' ')
   return (
     <section className="panel pad history">
       <div className="spread chart-heading">
@@ -147,15 +157,7 @@ export function HistoryChart({ history }: { history: Snapshot[] }) {
                     <th>{metrics[metric]}</th>
                   </tr>
                 </thead>
-                <tbody>
-                  {history.map((item, i) => (
-                    <tr key={item.id}>
-                      <td>{i + 1}</td>
-                      <td>{date(item.created_at)}</td>
-                      <td>{caption(points[i])}</td>
-                    </tr>
-                  ))}
-                </tbody>
+                <tbody>{tableRows}</tbody>
               </table>
             </div>
           </details>
@@ -173,7 +175,8 @@ function label(group: Group, name: string) {
 
 export function BreakdownChart({ report }: { report: EcologyReport }) {
   const [group, setGroup] = useState<Group>('by_category')
-  const rows = [...report[group]].sort((a, b) => b.bytes - a.bytes)
+  const entries = report[group]
+  const rows = useMemo(() => [...entries].sort((a, b) => b.bytes - a.bytes), [entries])
   return (
     <section className="panel pad">
       <div className="spread chart-heading">

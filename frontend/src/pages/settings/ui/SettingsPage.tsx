@@ -7,7 +7,7 @@ export function SettingsPage({ editable }: { editable: boolean }) {
   if (!data)
     return (
       <>
-        {isPending && <Loading>Загружаем правила хранения…</Loading>}
+        {isPending && <Loading variant="form">Загружаем правила хранения…</Loading>}
         <Notice error={error} retry={() => void refetch()} />
       </>
     )

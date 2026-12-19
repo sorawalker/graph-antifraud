@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useListAudit } from '@/shared/api'
 import { num } from '@/shared/lib'
 import { Empty, Loading, Notice } from '@/shared/ui'
@@ -8,7 +8,7 @@ import './audit.css'
 export function AuditPage() {
   const { data, error, isPending, refetch } = useListAudit()
   const [query, setQuery] = useState('')
-  const rows = data ? searchAudit(data, query) : []
+  const rows = useMemo(() => (data ? searchAudit(data, query) : []), [data, query])
 
   return (
     <div className="stack wrap-anywhere">

@@ -47,7 +47,7 @@ export function StartAnalysis({
       {error ? (
         <Notice error={error} retry={() => refetch()} />
       ) : !data ? (
-        <Loading>Загружаем версии наборов…</Loading>
+        <Loading variant="form">Загружаем версии наборов…</Loading>
       ) : !eligible.length ? (
         <Empty title="Нет доступных наборов">
           <p>Для запуска нужен набор вне архива хотя бы с одним корректным переводом.</p>

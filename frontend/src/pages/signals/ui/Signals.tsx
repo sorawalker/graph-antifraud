@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from 'react'
+import { lazy, Suspense, useMemo, useState } from 'react'
 import {
   ArrowUpRight,
   Check,
@@ -40,7 +40,7 @@ function Investigation({ id, canEdit }: { id: string; canEdit: boolean }) {
   const [selected, select] = useState<string>()
   const { decide, busy, problem, clearProblem } = useAlertReview(id, refetch)
   if (error) return <Notice error={error} retry={() => refetch()} />
-  if (!data) return <Loading>Загружаем сигнал и операции…</Loading>
+  if (!data) return <Loading variant="investigation">Загружаем сигнал и операции…</Loading>
   const { alert: a, evidence } = data
   const disabled = busy || isFetching
   const chosen = selected ?? evidence[0]?.id ?? ''
@@ -101,7 +101,7 @@ function Investigation({ id, canEdit }: { id: string; canEdit: boolean }) {
           }}
         />
       </section>
-      <Suspense fallback={<Loading>Загружаем граф доказательств…</Loading>}>
+      <Suspense fallback={<Loading variant="graph">Загружаем граф доказательств…</Loading>}>
         <EvidenceGraph
           rule={a.rule}
           sharedBy={a.shared_by}
@@ -187,13 +187,16 @@ function Inbox({ run }: { run: string }) {
   const [rule, filterRule] = useState('')
   const [page, setPage] = useState(0)
   const q = text.trim().toLowerCase()
-  const filtered =
-    data?.filter(
-      (a) =>
-        (!rule || a.rule === rule) &&
-        (!status || a.status === status) &&
-        (!q || [a.id, a.name, a.explanation, ...a.ids].some((s) => s.toLowerCase().includes(q))),
-    ) || []
+  const filtered = useMemo(
+    () =>
+      data?.filter(
+        (a) =>
+          (!rule || a.rule === rule) &&
+          (!status || a.status === status) &&
+          (!q || [a.id, a.name, a.explanation, ...a.ids].some((s) => s.toLowerCase().includes(q))),
+      ) || [],
+    [data, rule, status, q],
+  )
   const size = 20
   const last = Math.max(0, Math.ceil(filtered.length / size) - 1)
   const current = Math.min(page, last)

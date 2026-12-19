@@ -247,7 +247,7 @@ export default function EcologyPage({ user }: { user: User }) {
   const { data, error, isFetching, refetch } = useGetDashboard()
   const refresh = () => void refetch()
   if (error) return <Notice error={error} retry={refresh} />
-  if (!data) return <Loading>Загружаем отчёт о качестве данных…</Loading>
+  if (!data) return <Loading variant="dashboard">Загружаем отчёт о качестве данных…</Loading>
   return (
     <DashboardReport
       data={data}

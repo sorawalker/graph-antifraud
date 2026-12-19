@@ -88,7 +88,7 @@ export default function OverviewPage({ user }: { user: User }) {
     void runs.refetch()
   }
   if (error) return <Notice error={error} retry={refresh} />
-  if (!data) return <Loading>Загружаем обзор…</Loading>
+  if (!data) return <Loading variant="dashboard">Загружаем обзор…</Loading>
   const editable = user.role !== 'auditor'
   return (
     <DashboardReport

@@ -8,6 +8,15 @@ import { PageBoundary } from './PageBoundary'
 import './workspace.css'
 
 type WorkspaceProps = { user: User; logout: () => void; refreshUser: () => void }
+
+function loadingVariant(page: string, id?: string) {
+  if (page === 'overview' || page === 'ecology') return 'dashboard'
+  if (page === 'author') return 'profile'
+  if (page === 'settings') return 'form'
+  if (page === 'signals' && id) return 'investigation'
+  if (page === 'catalog' && id && id !== 'import') return 'detail'
+  return 'table'
+}
 export function Workspace({ user, logout, refreshUser }: WorkspaceProps) {
   const [hash, setHash] = useState(location.hash)
   const [open, setOpen] = useState(false)
@@ -139,7 +148,11 @@ export function Workspace({ user, logout, refreshUser }: WorkspaceProps) {
             <h1>{title}</h1>
           </header>
           <PageBoundary key={page}>
-            <Suspense fallback={<Loading>Открываем раздел «{title}»…</Loading>}>
+            <Suspense
+              fallback={
+                <Loading variant={loadingVariant(page, id)}>{`Открываем раздел «${title}»…`}</Loading>
+              }
+            >
               <PageContent route={route} user={user} refreshUser={refreshUser} />
             </Suspense>
           </PageBoundary>

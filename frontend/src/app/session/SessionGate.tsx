@@ -74,7 +74,7 @@ export function SessionGate({ children }: { children: Child }) {
   if (user === undefined)
     return (
       <main className="standalone">
-        <Loading />
+        <Loading variant="form">Проверяем сеанс…</Loading>
       </main>
     )
   if (!user) return <LoginPage onLogin={setUser} />

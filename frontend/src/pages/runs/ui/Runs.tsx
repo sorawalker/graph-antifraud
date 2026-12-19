@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { memo, useMemo, useState } from 'react'
 import { ArrowUpRight, RefreshCw } from 'lucide-react'
 import { rules, signalCount } from '@/entities/alert'
 import { RunStatus, runStatusLabels } from '@/entities/analysis-run'
@@ -12,7 +12,7 @@ function duration(start: string, end: string | null) {
   if (!end) return 'Нет данных'
   return num((Date.parse(end) - Date.parse(start)) / 1000, 3) + ' с'
 }
-function Execution({ run: r }: { run: Run }) {
+const Execution = memo(function Execution({ run: r }: { run: Run }) {
   return (
     <tr role="row">
       <td role="cell" className="record-wide" data-label="Набор и инициатор">
@@ -56,7 +56,7 @@ function Execution({ run: r }: { run: Run }) {
       </td>
     </tr>
   )
-}
+})
 
 export default function Runs({
   user,
@@ -78,7 +78,10 @@ export default function Runs({
     },
   })
   const [filter, setFilter] = useState('')
-  const visible = data?.filter((r) => !filter || r.status === filter)
+  const visible = useMemo(
+    () => (filter ? data?.filter((r) => r.status === filter) : data),
+    [data, filter],
+  )
   return (
     <section className="panel">
       <div className="spread pad run-toolbar">

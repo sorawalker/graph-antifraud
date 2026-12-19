@@ -12,7 +12,7 @@ function ProjectDate({ iso }: { iso: string }) {
 export default function AuthorPage() {
   const { data, error, refetch } = useGetAuthor()
   if (error) return <Notice error={error} retry={() => void refetch()} />
-  if (!data) return <Loading>Загружаем сведения об авторе…</Loading>
+  if (!data) return <Loading variant="profile">Загружаем сведения об авторе…</Loading>
 
   const name = data.name.trim() || 'sorawalker'
   const initials = name

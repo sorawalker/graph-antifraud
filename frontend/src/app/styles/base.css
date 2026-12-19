@@ -515,8 +515,98 @@ summary:active {
 .notice button {
   flex-shrink: 0;
 }
+.skeleton {
+  width: 100%;
+  container-type: inline-size;
+}
+.skeleton > span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.standalone .skeleton {
+  max-width: 24rem;
+}
+.skeleton > div,
+.skeleton-fields,
+.skeleton-graph {
+  display: grid;
+  gap: var(--space-4);
+}
+.skeleton i {
+  display: block;
+  background: var(--line);
+  border-radius: var(--radius-sm);
+  height: 0.875rem;
+}
+.skeleton-rows,
+.skeleton-summary,
+.skeleton-fields,
+.skeleton-graph,
+.skeleton-profile {
+  background: var(--surface);
+  border-radius: var(--radius-panel);
+  padding: var(--panel-pad);
+}
+.skeleton-rows > div,
+.skeleton-summary,
+.skeleton-charts,
+.skeleton-profile {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: center;
+  gap: var(--space-6);
+}
+.skeleton-rows > div {
+  grid-template-columns: 2fr 1fr 1.2fr 0.8fr;
+  padding-block: var(--space-5);
+}
+.skeleton-rows > div + div {
+  border-top: 1px solid var(--bg);
+}
+.skeleton-rows > div:nth-child(even) i:first-child,
+.skeleton-fields i:last-child {
+  width: 68%;
+}
+.skeleton-summary i,
+.skeleton-fields i {
+  height: 2.75rem;
+}
+.skeleton-charts,
+.skeleton-profile {
+  grid-template-columns: 1fr 1fr;
+}
+.skeleton-charts i {
+  height: 13rem;
+}
+.skeleton-profile > i {
+  width: 5rem;
+  height: 5rem;
+  border-radius: 50%;
+  justify-self: center;
+}
+.skeleton-graph i:first-child {
+  width: 38%;
+}
+.skeleton-graph i:last-child {
+  height: 18.375rem;
+  background: var(--bg);
+}
+@container (max-width: 42rem) {
+  .skeleton-rows > div,
+  .skeleton-summary {
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-4);
+  }
+  .skeleton-profile,
+  .skeleton-charts {
+    grid-template-columns: 1fr;
+  }
+}
 .empty,
-.loading,
 .standalone {
   display: flex;
   align-items: center;

@@ -4,6 +4,30 @@ import { afterEach, expect, it } from 'vitest'
 import { HistoryChart, BreakdownChart } from './Charts'
 import type { EcologyReport } from '@/shared/api'
 afterEach(cleanup)
+it('reuses the series while moving the cursor and recomputes it for new snapshots', () => {
+  let reads = 0
+  const first = {
+    id: 'a',
+    created_at: '2025-01-15T09:00:00Z',
+    score: null,
+    redundancy: 0,
+    stale: 0,
+    defects: 0,
+    get bytes() {
+      reads++
+      return 100
+    },
+  }
+  const second = { ...first, id: 'b', bytes: 200 }
+  const { rerender } = render(<HistoryChart history={[first, second]} />)
+  const before = reads
+  const slider = screen.getByRole('slider')
+  fireEvent.change(slider, { target: { value: '0' } })
+  expect(slider.getAttribute('aria-valuetext')).toContain('100')
+  expect(reads).toBe(before)
+  rerender(<HistoryChart history={[{ ...first, bytes: 300 }, second]} />)
+  expect(slider.getAttribute('aria-valuetext')).toContain('300')
+})
 it('keeps an undefined score distinct from a measured zero', () => {
   const first = {
     id: 'a',

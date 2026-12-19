@@ -369,7 +369,7 @@ export function CatalogDetail({ id, user }: { id: string; user: User }) {
   return (
     <div className="stack">
       <Notice error={versionsError} retry={refetchVersions} />
-      {!version && isFetching && <Loading>Загружаем карточку набора…</Loading>}
+      {!version && isFetching && <Loading variant="detail">Загружаем карточку набора…</Loading>}
       <Notice error={result.error} retry={result.refetch} />
       <Notice error={error} />
       {version && (
