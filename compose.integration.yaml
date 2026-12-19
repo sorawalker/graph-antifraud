@@ -13,6 +13,27 @@ services:
       timeout: 10s
       retries: 25
 
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_HOST_AUTH_METHOD: trust
+      POSTGRES_DB: graph_test
+    ports:
+      - "127.0.0.1::5432"
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "graph_test"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+  kafka:
+    extends:
+      file: compose.yaml
+      service: kafka
+
+volumes:
+  kafka:
+
 networks:
   default:
     ipam:
