@@ -5,7 +5,7 @@ import { RunStatus, runStatusLabels } from '@/entities/analysis-run'
 import { StartAnalysis, StartAnalysisLink } from '@/features/start-analysis'
 import { useListRuns, type Rule, type Run, type User } from '@/shared/api'
 import { date, num } from '@/shared/lib'
-import { Empty, Loading, Notice } from '@/shared/ui'
+import { Select, Empty, Loading, Notice } from '@/shared/ui'
 import './runs.css'
 
 function duration(start: string, end: string | null) {
@@ -92,14 +92,14 @@ export default function Runs({
         <div className="row run-controls">
           <label>
             Статус запуска
-            <select value={filter} onChange={(e) => setFilter(e.target.value)}>
+            <Select value={filter} onChange={(e) => setFilter(e.target.value)}>
               <option value="">Все статусы</option>
               {Object.entries(runStatusLabels).map(([v, n]) => (
                 <option key={v} value={v}>
                   {n}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           <button
             className="icon-only"

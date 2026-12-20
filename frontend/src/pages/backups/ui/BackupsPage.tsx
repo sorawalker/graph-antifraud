@@ -8,7 +8,7 @@ import {
   type RestoreReport,
 } from '@/shared/api'
 import { bytes, date } from '@/shared/lib'
-import { Empty, Loading, Notice, notify } from '@/shared/ui'
+import { Select, Empty, Loading, Notice, notify } from '@/shared/ui'
 import { RestoreResult } from './RestoreResult'
 import './backups.css'
 
@@ -69,7 +69,7 @@ export function BackupsPage() {
         <div className="backups-form-row">
           <label>
             Тип резервной копии
-            <select
+            <Select
               value={kind}
               disabled={!!pending || isFetching}
               onChange={(event) => setKind(event.currentTarget.value as BackupKind)}
@@ -78,7 +78,7 @@ export function BackupsPage() {
               <option value="incremental" disabled={!canIncrement}>
                 Инкрементальная
               </option>
-            </select>
+            </Select>
           </label>
           <button type="submit" className="primary" disabled={!!pending || isFetching}>
             <DatabaseBackup size={16} aria-hidden="true" />

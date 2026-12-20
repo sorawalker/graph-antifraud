@@ -6,7 +6,7 @@ import {
   type ImportVersionBody,
   type Version,
 } from '@/shared/api'
-import { notify } from '@/shared/ui'
+import { Select, notify } from '@/shared/ui'
 import { kinds } from '@/entities/dataset'
 import { CatalogInputError, field } from '../model/fields'
 import { useInvalidateVersions } from '../model/useInvalidateVersions'
@@ -68,11 +68,11 @@ export function ImportDialog({
       <div className="fields">
         <label className="full">
           Источник
-          <select value={source} onChange={(event) => setSource(event.target.value)}>
+          <Select value={source} onChange={(event) => setSource(event.target.value)}>
             <option value="file">Выбрать файл</option>
             <option value="clean">Демоданные · корректные записи</option>
             <option value="dirty">Демоданные · записи с ошибками</option>
-          </select>
+          </Select>
         </label>
         {source === 'file' ? (
           <div className="full">
@@ -93,10 +93,10 @@ export function ImportDialog({
         ) : (
           <label className="full">
             Формат демоданных
-            <select name="format">
+            <Select name="format">
               <option value="json">JSON</option>
               <option value="csv">CSV</option>
-            </select>
+            </Select>
           </label>
         )}
       </div>
@@ -104,17 +104,17 @@ export function ImportDialog({
       <div className="fields">
         <label>
           Вид версии
-          <select name="kind">
+          <Select name="kind">
             {Object.entries(kinds).map(([v, label]) => (
               <option key={v} value={v}>
                 {label}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         <label>
           Исходная версия
-          <select name="parent_id">
+          <Select name="parent_id">
             <option value="">Создать новый набор</option>
             {versions
               .filter((v) => !v.archived_at)
@@ -123,7 +123,7 @@ export function ImportDialog({
                   {v.name} · версия {v.revision}
                 </option>
               ))}
-          </select>
+          </Select>
         </label>
       </div>
     </DatasetForm>

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { roles } from '@/entities/user'
 import { changeRole, useListUsers, type Role, type User } from '@/shared/api'
-import { Empty, Loading, Notice, notify } from '@/shared/ui'
+import { Select, Empty, Loading, Notice, notify } from '@/shared/ui'
 import './users.css'
 
 export function UsersPage({ user, refreshUser }: { user: User; refreshUser: () => void }) {
@@ -82,7 +82,7 @@ export function UsersPage({ user, refreshUser }: { user: User; refreshUser: () =
                           <div className="users-role-form">
                             <label>
                               Новая роль
-                              <select
+                              <Select
                                 aria-label={`Новая роль для ${account.login}`}
                                 value={role}
                                 disabled={!!pending || isFetching}
@@ -96,7 +96,7 @@ export function UsersPage({ user, refreshUser }: { user: User; refreshUser: () =
                                     {label}
                                   </option>
                                 ))}
-                              </select>
+                              </Select>
                             </label>
                             <button
                               type="button"

@@ -1,3 +1,4 @@
+import { Select } from '@/shared/ui'
 import cytoscape, { type Core } from 'cytoscape'
 import { ArrowRight, Maximize, Minus, Plus } from 'lucide-react'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
@@ -244,7 +245,7 @@ export default function EvidenceGraph({ rule, sharedBy, transfers, selected, onS
           <div className="evidence-graph__operation">
             <label>
               <span>Перевод на графе</span>
-              <select
+              <Select
                 value={selectedTransfer?.id ?? ''}
                 onChange={(event) => onSelect(event.target.value)}
               >
@@ -254,7 +255,7 @@ export default function EvidenceGraph({ rule, sharedBy, transfers, selected, onS
                     {`${transfer.id} · ${transfer.from} → ${transfer.to} · ${amount(transfer.amount_minor, transfer.currency)}`}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
             <p className="evidence-graph__help muted small" id={helpId}>
               Перевод можно выбрать в списке. В области графа используйте стрелки для перемещения,{' '}

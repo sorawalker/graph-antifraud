@@ -102,11 +102,14 @@ test('Анализ, решения, полный и инкрементальны
   const transferSelect = page.locator('.evidence-graph select')
   const selectedId = await evidence.nth(1).innerText()
   await expect(transferSelect).toHaveValue(selectedId)
-  if (await transferSelect.evaluate((field) => getComputedStyle(field).appearance === 'base-select')) {
+  if (
+    await page.evaluate(() => matchMedia('(not (pointer: coarse)) and (forced-colors: none)').matches)
+  ) {
+    const picker = page.locator(':is(.evidence-graph select:open, .select-menu:popover-open)')
     await transferSelect.click()
-    await expect(page.locator('.evidence-graph select:open')).toHaveCount(1)
+    await expect(picker).toHaveCount(1)
     await page.keyboard.press('Escape')
-    await expect(page.locator('.evidence-graph select:open')).toHaveCount(0)
+    await expect(picker).toHaveCount(0)
     await expect(transferSelect).toHaveValue(selectedId)
   }
   await button(page, 'Увеличить масштаб').click()

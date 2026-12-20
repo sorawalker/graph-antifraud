@@ -1,6 +1,6 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
 import type { Metadata } from '@/shared/api'
-import { Modal, Notice } from '@/shared/ui'
+import { Select, Modal, Notice } from '@/shared/ui'
 import { categories } from '@/entities/dataset'
 import { CatalogInputError } from '../model/fields'
 import './dataset-form.css'
@@ -75,13 +75,13 @@ export function MetadataFields({ metadata, importing }: { metadata?: Metadata; i
       </label>
       <label>
         Категория
-        <select name="category" defaultValue={metadata?.category ?? 'training'}>
+        <Select name="category" defaultValue={metadata?.category ?? 'training'}>
           {Object.entries(categories).map(([v, label]) => (
             <option key={v} value={v}>
               {label}
             </option>
           ))}
-        </select>
+        </Select>
       </label>
       <label>
         Подразделение

@@ -2,7 +2,7 @@ import { useId, useMemo, useState } from 'react'
 import { categories, kinds } from '@/entities/dataset'
 import type { EcologyReport, Snapshot } from '@/shared/api'
 import { date, bytes, pct, num } from '@/shared/lib'
-import { Empty } from '@/shared/ui'
+import { Select, Empty } from '@/shared/ui'
 
 const metrics = {
   bytes: 'Объём',
@@ -57,7 +57,7 @@ export function HistoryChart({ history }: { history: Snapshot[] }) {
         <h2>Изменения по снимкам</h2>
         <label>
           Показатель
-          <select
+          <Select
             className="auto chart-choice"
             aria-label="Показатель динамики"
             value={metric}
@@ -68,7 +68,7 @@ export function HistoryChart({ history }: { history: Snapshot[] }) {
                 {n}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
       </div>
       {!history.length ? (
@@ -183,7 +183,7 @@ export function BreakdownChart({ report }: { report: EcologyReport }) {
         <h2>Объём файлов</h2>
         <label>
           Группировка
-          <select
+          <Select
             className="auto chart-choice"
             aria-label="Группировать объём"
             value={group}
@@ -194,7 +194,7 @@ export function BreakdownChart({ report }: { report: EcologyReport }) {
                 {n}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
       </div>
       {!report.bytes ? (

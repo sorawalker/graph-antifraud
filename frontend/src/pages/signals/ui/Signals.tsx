@@ -15,7 +15,7 @@ import {
 import { rules, signalCount, statuses } from '@/entities/alert'
 import { useGetAlert, useListAlerts, type Alert, type User } from '@/shared/api'
 import { amount, date, num, operationTime } from '@/shared/lib'
-import { Empty, Loading, Notice } from '@/shared/ui'
+import { Select, Empty, Loading, Notice } from '@/shared/ui'
 import { useAlertReview } from '../model/useAlertReview'
 import './signals.css'
 
@@ -246,7 +246,7 @@ function Inbox({ run }: { run: string }) {
           </label>
           <label>
             Правило
-            <select
+            <Select
               value={rule}
               onChange={(e) => {
                 filterRule(e.target.value)
@@ -259,11 +259,11 @@ function Inbox({ run }: { run: string }) {
                   {n}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           <label>
             Статус сигнала
-            <select
+            <Select
               value={status}
               onChange={(e) => {
                 filterStatus(e.target.value)
@@ -276,7 +276,7 @@ function Inbox({ run }: { run: string }) {
                   {n}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
         </div>
       </div>

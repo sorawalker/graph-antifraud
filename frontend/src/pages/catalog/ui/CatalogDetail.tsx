@@ -12,7 +12,7 @@ import {
   type Version,
 } from '@/shared/api'
 import { amount, bytes, date, num, operationTime, pct } from '@/shared/lib'
-import { Empty, Loading, Notice, notify } from '@/shared/ui'
+import { Select, Empty, Loading, Notice, notify } from '@/shared/ui'
 import { categories, kinds } from '@/entities/dataset'
 import { LifecycleDialog, MetadataDialog, TransferDialog } from '@/features/manage-dataset'
 import { StartAnalysisLink } from '@/features/start-analysis'
@@ -205,7 +205,7 @@ function Transfers({
               </label>
               <label>
                 Сортировка переводов
-                <select
+                <Select
                   value={order}
                   onChange={(event) => {
                     setOrder(event.target.value)
@@ -217,7 +217,7 @@ function Transfers({
                   <option value="id">По идентификатору</option>
                   <option value="largest">По убыванию суммы в мин. единицах</option>
                   <option value="smallest">По возрастанию суммы в мин. единицах</option>
-                </select>
+                </Select>
               </label>
             </div>
             <p className="small muted" role="status">

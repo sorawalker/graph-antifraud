@@ -2,7 +2,7 @@ import { useId, useState, type FormEvent } from 'react'
 import { Play } from 'lucide-react'
 import { startRun, useListVersions } from '@/shared/api'
 import { num } from '@/shared/lib'
-import { Empty, Loading, Modal, Notice, notify } from '@/shared/ui'
+import { Select, Empty, Loading, Modal, Notice, notify } from '@/shared/ui'
 import './start-analysis.css'
 
 export function StartAnalysis({
@@ -59,7 +59,7 @@ export function StartAnalysis({
         <form onSubmit={submit} className="stack">
           <div className="analysis-field">
             <label htmlFor={fieldId + '-source'}>Набор данных</label>
-            <select
+            <Select
               id={fieldId + '-source'}
               aria-describedby={source ? fieldId + '-source-help' : undefined}
               value={source?.id || ''}
@@ -72,7 +72,7 @@ export function StartAnalysis({
                   {v.name} · v{v.revision} · {v.id.slice(0, 6)}
                 </option>
               ))}
-            </select>
+            </Select>
             {source && (
               <small className="muted" id={fieldId + '-source-help'}>
                 Для анализа доступны {num(source.quality.valid)} из {num(source.quality.total)} операций.

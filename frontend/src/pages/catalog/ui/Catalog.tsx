@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { Search } from 'lucide-react'
 import { useListVersions, type User, type Version } from '@/shared/api'
 import { bytes, date, num } from '@/shared/lib'
-import { Empty, Loading, Notice } from '@/shared/ui'
+import { Select, Empty, Loading, Notice } from '@/shared/ui'
 import { categories, kinds } from '@/entities/dataset'
 import { ImportDatasetLink, ImportDialog } from '@/features/manage-dataset'
 import { catalogRows, defaultFilters } from '../model/catalogRows'
@@ -43,23 +43,23 @@ function Inventory({ versions, mayEdit }: { versions: Version[]; mayEdit: boolea
           </label>
           <label>
             Формат
-            <select value={filters.format} onChange={(e) => change('format', e.target.value)}>
+            <Select value={filters.format} onChange={(e) => change('format', e.target.value)}>
               <option value="">Все форматы</option>
               <option value="csv">CSV</option>
               <option value="json">JSON</option>
-            </select>
+            </Select>
           </label>
           <label>
             Статус
-            <select value={filters.status} onChange={(e) => change('status', e.target.value)}>
+            <Select value={filters.status} onChange={(e) => change('status', e.target.value)}>
               <option value="">Все статусы</option>
               <option value="active">В работе</option>
               <option value="archive">В архиве</option>
-            </select>
+            </Select>
           </label>
           <label>
             Сортировка
-            <select value={filters.sort} onChange={(e) => change('sort', e.target.value)}>
+            <Select value={filters.sort} onChange={(e) => change('sort', e.target.value)}>
               <option value="newest">Сначала новые</option>
               <option value="name">По названию</option>
               <option value="largest">По убыванию размера</option>
@@ -67,7 +67,7 @@ function Inventory({ versions, mayEdit }: { versions: Version[]; mayEdit: boolea
               <option value="accessed">Недавно открытые</option>
               <option value="inactive">Давно не открывались</option>
               <option value="modified">Недавно изменённые</option>
-            </select>
+            </Select>
           </label>
         </div>
         <details className="catalog-filter-details">
@@ -75,33 +75,33 @@ function Inventory({ versions, mayEdit }: { versions: Version[]; mayEdit: boolea
           <div className="catalog-filters">
             <label>
               Категория
-              <select value={filters.category} onChange={(e) => change('category', e.target.value)}>
+              <Select value={filters.category} onChange={(e) => change('category', e.target.value)}>
                 <option value="">Все категории</option>
                 {Object.entries(categories).map(([v, label]) => (
                   <option key={v} value={v}>
                     {label}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
             <label>
               Вид версии
-              <select value={filters.kind} onChange={(e) => change('kind', e.target.value)}>
+              <Select value={filters.kind} onChange={(e) => change('kind', e.target.value)}>
                 <option value="">Все виды</option>
                 {Object.entries(kinds).map(([v, label]) => (
                   <option key={v} value={v}>
                     {label}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
             <label>
               Копии и версии
-              <select value={filters.copies} onChange={(e) => change('copies', e.target.value)}>
+              <Select value={filters.copies} onChange={(e) => change('copies', e.target.value)}>
                 <option value="">Все версии</option>
                 <option value="duplicates">Полные дубликаты</option>
                 <option value="revisions">После первой версии</option>
-              </select>
+              </Select>
             </label>
             <label>
               Размер от, байт
