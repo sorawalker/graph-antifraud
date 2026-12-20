@@ -41,6 +41,9 @@ lint fmt test: install
 
 check: init lint test
 	sh dev/test-init.sh
+	sh dev/test-demo.sh
+	docker compose -f compose.init.yaml config --quiet
+	docker compose --profile demo config --quiet
 	docker compose config --quiet
 	docker compose -f compose.integration.yaml config --quiet
 	go -C backend vet -tags integration ./...
@@ -57,12 +60,8 @@ data: init
 	@mkdir -p .cache/data
 	docker compose run --rm -T --build --no-deps --user "$$(id -u):$$(id -g)" -v "$(CURDIR)/.cache/data:/results" api generate -seed $(SEED) -groups $(GROUPS) -out /results
 
-demo: init
-	@flock -n -E 75 dev/local/demo.lock $(MAKE) --no-print-directory fill-demo
-
-.PHONY: fill-demo
-fill-demo: up data
-	@address=$$(docker compose port frontend 8080) && FRONTEND_PORT=$${address##*:} node --env-file=dev/local/admin.env dev/demo.mjs
+demo:
+	sh demo.sh
 
 experiment: up data
 	docker compose run --rm -T --no-deps --user "$$(id -u):$$(id -g)" -v "$(CURDIR)/.cache/data:/results" api experiment -seed $(SEED) -groups $(GROUPS) -repeats $(REPEATS) -out /results

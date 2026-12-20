@@ -31,13 +31,22 @@
 
 ## Запуск
 
-Для демостенда нужны Git, GNU Make, OpenSSL, Docker с BuildKit, Docker Compose, Node.js 24 и `flock` из util-linux. Проверено с Compose 2.35.1.
+Для демонстрации нужен **Docker с Compose v2 и BuildKit**. На Windows и macOS запустите Docker Desktop, на Linux подойдёт Docker Engine с плагином Compose. Первой сборке нужен интернет. Node.js, Go и инструменты подготовки данных запускаются в контейнерах.
+
+Распакуйте `graph-antifraud.zip` или клонируйте репозиторий.
 
 ```bash
 git clone https://github.com/sorawalker/graph-antifraud.git
 cd graph-antifraud
-make demo
 ```
+
+В каталоге с `compose.yaml` выполните **одну команду**.
+
+| Система | Команда | Установка Docker |
+|---|---|---|
+| Windows 10/11, PowerShell или cmd | `.\demo.cmd` | [Docker Desktop](https://docs.docker.com/desktop/setup/install/windows-install/) в режиме Linux-контейнеров |
+| macOS, Intel или Apple Silicon | `sh demo.sh` | [Docker Desktop](https://docs.docker.com/desktop/setup/install/mac-install/) |
+| Linux | `sh demo.sh` | [Docker Engine и Compose](https://docs.docker.com/compose/install/linux/) |
 
 Откройте **[Звено на 127.0.0.1:5311](http://127.0.0.1:5311)**. Для первого знакомства войдите как `analyst`. Пароли создаются локально при первом запуске.
 
@@ -47,9 +56,23 @@ make demo
 | `auditor` | `dev/local/demo.env` → `DEMO_AUDITOR_PASSWORD` | Просмотр, выгрузка отчёта, журнал |
 | `admin` | `dev/local/admin.env` → `ADMIN_PASSWORD` | Все разделы, управление ролями, хранением и копиями |
 
-На пустом стенде `make demo` создаёт **5 версий, 4 запуска и 201 сигнал**, полную и инкрементальную копии. Команда проверяет восстановление. Повторный запуск может продолжить прерванное заполнение. При наличии посторонних данных скрипт пропустит заполнение. Одновременно может работать только один процесс подготовки демостенда.
+На пустом стенде скрипт создаёт **5 версий, 4 запуска и 201 сигнал**, полную и инкрементальную копии. Команда проверяет восстановление. Повторный запуск может продолжить прерванное заполнение. При наличии посторонних данных скрипт пропустит заполнение. Одновременно может работать только один процесс подготовки демостенда.
 
-Для запуска без демонстрационных данных выполните `make up`. При регистрации пользователь получает роль аналитика и доступ к общему каталогу. Команда `make down` останавливает сервисы и сохраняет тома.
+Остановить стенд можно командой `docker compose down`. Для повторного запуска с сохранёнными данными выполните `docker compose up -d --wait`. Не удаляйте каталог `dev/local` с паролями и ключом.
+
+<details>
+<summary><strong>Пустой каталог и повторный запуск после сбоя</strong></summary>
+
+Для первого запуска без учебных данных на Linux и macOS используйте `make up` с GNU Make и OpenSSL. В Windows выполните из корня проекта две команды.
+
+```sh
+docker compose -f compose.init.yaml run --rm init
+docker compose up --build --wait
+```
+
+При регистрации пользователь получает роль аналитика и доступ к общему каталогу. Если подготовка прервалась, запустите скрипт повторно. При коде 75 убедитесь, что другой экземпляр скрипта уже завершился, и удалите только пустую папку `dev/local/demo.running`.
+
+</details>
 
 ## Как проверить сигнал
 
@@ -93,11 +116,15 @@ t1,a1,a2,c1,c2,12500,RUB,2025-01-15T09:00:00Z,d1,192.0.2.1
 
 В синтетической выписке размечена **81 схема**. После исправления данных при тех же параметрах поиска система нашла ещё 12 схем. Число ложных сигналов сократилось с 12 до 9.
 
+На запущенном стенде выполните в PowerShell, cmd или терминале macOS и Linux следующие команды.
+
 ```sh
-make experiment SEED=42 GROUPS=24 REPEATS=7
+docker compose exec -T api generate -groups 24 -out /tmp/results
+docker compose exec -T api experiment -repeats 7 -out /tmp/results
+docker compose cp api:/tmp/results/. ./results
 ```
 
-Каталог `.cache/data/` содержит `raw.json`, `clean.json`, `truth.json`, `metrics.csv` и `report.json`. Генератор создаёт две версии одного сценария с известной разметкой. Исправленная версия доступна по построению. Графовый эксперимент использует собственные идентификаторы версий, чередует входы и исключает прогрев из медианы. Не меняйте данные стенда во время замера.
+Результаты появятся в `results/`. При использовании `make experiment SEED=42 GROUPS=24 REPEATS=7` файлы сохраняются в `.cache/data/`. Оба варианта создают `raw.json`, `clean.json`, `truth.json`, `metrics.csv` и `report.json`. Генератор создаёт две версии одного сценария с известной разметкой. Исправленная версия доступна по построению. Графовый эксперимент использует собственные идентификаторы версий, чередует входы и исключает прогрев из медианы. Не меняйте данные стенда во время замера.
 
 | Набор | TP | FP | FN | Precision | Recall | F1 |
 |---|---:|---:|---:|---:|---:|---:|
@@ -116,7 +143,7 @@ E = 100 × (1 − 0,30R − 0,20S − 0,50D)
 
 ## Разработка
 
-Для локальных проверок нужны Go 1.26.1 с компилятором C, Node.js 24 и Corepack. Версия pnpm закреплена в корневом `package.json`. Make загружает зависимости по lock-файлу, генерирует клиент по контракту и устанавливает golangci-lint в `.cache/`. Для браузерных тестов укажите `CHROME_BIN` или установите Chromium командой `corepack pnpm -C frontend exec playwright install chromium` после `make install`.
+Команда `make demo` вызывает `sh demo.sh`. Для локальных проверок в Unix-окружении нужны GNU Make, OpenSSL, Go 1.26.1 с компилятором C, Node.js 24 и Corepack. Версия pnpm закреплена в корневом `package.json`. Make загружает зависимости по lock-файлу, генерирует клиент по контракту и устанавливает golangci-lint в `.cache/`. Для браузерных тестов укажите `CHROME_BIN` или установите Chromium командой `corepack pnpm -C frontend exec playwright install chromium` после `make install`.
 
 | Команда | Действие |
 |---|---|

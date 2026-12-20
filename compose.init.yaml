@@ -1,0 +1,10 @@
+# Compose reads env_file before starting services. Bootstrap those files separately.
+services:
+  init:
+    image: node:22.24.0-bookworm-slim
+    network_mode: none
+    working_dir: /app
+    volumes:
+      - ./dev/init.sh:/app/dev/init.sh:ro
+      - ./dev/local:/app/dev/local
+    command: ["sh", "dev/init.sh"]

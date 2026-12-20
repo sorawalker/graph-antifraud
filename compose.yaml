@@ -6,6 +6,18 @@ x-backend: &backend
     KAFKA_BROKERS: kafka:9092
 
 services:
+  demo:
+    profiles: [demo]
+    build:
+      context: ./backend
+      target: demo
+    environment:
+      SEED: ${SEED:-42}
+      DEMO_GROUPS: ${GROUPS:-24}
+    volumes:
+      - ./dev/demo.mjs:/tmp/dev/demo.mjs:ro
+      - ./dev/local:/tmp/dev/local
+
   migrate:
     build: ./backend
     command: ["migrate", "up"]

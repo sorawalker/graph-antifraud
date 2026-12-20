@@ -3,7 +3,7 @@ import { createHash, randomBytes } from 'node:crypto'
 import { readFileSync, writeFileSync, existsSync } from 'node:fs'
 import { setTimeout as wait } from 'node:timers/promises'
 
-const base = `http://127.0.0.1:${Number(process.env.FRONTEND_PORT || 5311)}/api`
+const base = 'http://frontend:8080/api'
 const fixture = (name) => readFileSync(`.cache/data/${name}.json`)
 
 function session() {
@@ -166,7 +166,7 @@ async function provision(admin, analyst, auditor) {
   const env = Object.fromEntries(
     readFileSync(file, 'utf8')
       .trim()
-      .split('\n')
+      .split(/\r?\n/)
       .map((line) => line.split('=')),
   )
   const accounts = [
