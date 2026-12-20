@@ -48,3 +48,21 @@
 .backups-restore-metrics--rows {
   margin-top: var(--space-2);
 }
+.backups-create > div:first-child {
+  flex: 1 1 22rem;
+  max-width: 62ch;
+}
+.backups-form-row {
+  flex: 1 1 25rem;
+  justify-content: flex-end;
+}
+@container (width > 42rem) {
+  .records:has(.backups-identity) :is(td, th):last-child {
+    text-align: right;
+  }
+}
+@media (max-width: 960px) {
+  .backups-form-row {
+    justify-content: flex-start;
+  }
+}

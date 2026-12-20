@@ -23,7 +23,7 @@ export function StartAnalysis({
   const source = eligible.find((v) => v.id === selected) || (selected ? undefined : eligible[0])
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!source) return
+    if (!source || busy) return
     const form = new FormData(event.currentTarget)
     setBusy(true)
     setProblem(undefined)

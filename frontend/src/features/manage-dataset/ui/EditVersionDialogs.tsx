@@ -16,7 +16,8 @@ export function MetadataDialog({ version, onClose }: { version: Version; onClose
   async function save(values: FormData) {
     const name = field(values, 'name')
     const department = field(values, 'department')
-    if (!name || !department) throw new CatalogInputError('Укажите название и подразделение')
+    if (!name || !department)
+      throw new CatalogInputError('Укажите название и подразделение', name ? 'department' : 'name')
     await updateVersionMetadata(version.id, {
       name,
       department,

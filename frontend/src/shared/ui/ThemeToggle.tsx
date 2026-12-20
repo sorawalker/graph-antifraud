@@ -1,7 +1,7 @@
 import { Moon, Sun } from 'lucide-react'
 import { useLayoutEffect, useState } from 'react'
 
-export function ThemeToggle({ compact = false }: { compact?: boolean }) {
+export function ThemeToggle() {
   const [dark, setDark] = useState(() => document.documentElement.dataset.theme === 'dark')
   const label = dark ? 'Светлая тема' : 'Тёмная тема'
   const Icon = dark ? Sun : Moon
@@ -26,13 +26,12 @@ export function ThemeToggle({ compact = false }: { compact?: boolean }) {
   return (
     <button
       type="button"
-      className={compact ? 'ghost icon-only' : 'ghost theme-toggle'}
+      className="ghost icon-only theme-toggle"
       aria-label={label}
       title={label}
       onClick={toggle}
     >
       <Icon aria-hidden="true" size={19} />
-      {!compact && label}
     </button>
   )
 }

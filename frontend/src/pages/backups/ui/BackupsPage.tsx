@@ -28,6 +28,7 @@ export function BackupsPage() {
 
   async function create(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (pending) return
     setPending('create')
     setActionError(null)
     try {
@@ -58,11 +59,11 @@ export function BackupsPage() {
 
   return (
     <div className="stack wrap-anywhere">
-      <form className="panel pad stack" onSubmit={(event) => void create(event)}>
+      <form className="panel pad spread backups-create" onSubmit={(event) => void create(event)}>
         <div>
           <h2>Создание копии</h2>
           <p className="muted small section-description">
-            Полная копия сохраняет всё состояние. Инкрементальная сохраняет изменения после предыдущей
+            Полная копия сохраняет все данные. Инкрементальная сохраняет изменения с момента предыдущей
             копии.
           </p>
         </div>
@@ -103,7 +104,7 @@ export function BackupsPage() {
       {data && (
         <section className="panel" aria-label="Список резервных копий">
           <div className="pad">
-            <h2>Список копий</h2>
+            <h2>История копирования</h2>
             <p className="muted small section-description">
               Контрольное восстановление проверяет базу данных, граф и исходные файлы в изолированной
               среде.
@@ -141,9 +142,11 @@ export function BackupsPage() {
                               <span className="muted small">{date(manifest.created_at)}</span>
                             </div>
                           )}
-                          <span className="mono small">{backup.id}</span>
+                          <span className="mono small muted">{backup.id}</span>
                           {!!manifest?.parent && (
-                            <div className="muted small">Предыдущая копия {manifest.parent}</div>
+                            <div className="muted small">
+                              Предыдущая копия <code>{manifest.parent}</code>
+                            </div>
                           )}
                         </th>
                         <td role="cell" data-label="Размер">
@@ -178,7 +181,7 @@ export function BackupsPage() {
                               disabled={!!pending || isFetching}
                               onClick={() => void restore(backup.id)}
                             >
-                              Проверить
+                              Проверить копию
                             </button>
                           )}
                         </td>

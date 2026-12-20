@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { useId, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import type { Metadata } from '@/shared/api'
 import { Select, Modal, Notice } from '@/shared/ui'
 import { categories } from '@/entities/dataset'
@@ -26,6 +26,22 @@ export function DatasetForm({
 }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<unknown>(null)
+  const form = useRef<HTMLFormElement>(null)
+  const errorId = useId()
+  useLayoutEffect(() => {
+    if (busy || !(error instanceof CatalogInputError) || !error.field) return
+    const input = form.current?.elements.namedItem(error.field)
+    if (!(input instanceof HTMLElement)) return
+    const description = input.getAttribute('aria-describedby')
+    input.setAttribute('aria-describedby', description ? description + ' ' + errorId : errorId)
+    input.setAttribute('aria-invalid', 'true')
+    input.focus()
+    return () => {
+      input.removeAttribute('aria-invalid')
+      if (description) input.setAttribute('aria-describedby', description)
+      else input.removeAttribute('aria-describedby')
+    }
+  }, [busy, error, errorId])
   async function send(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (busy || disabled) return
@@ -35,18 +51,35 @@ export function DatasetForm({
     try {
       await perform(data)
     } catch (e) {
-      setError(e instanceof CatalogInputError ? e.message : e)
+      setError(e)
     } finally {
       setBusy(false)
     }
   }
   return (
     <Modal title={title} onClose={onClose} busy={busy} wide={wide}>
-      <form className="stack" onSubmit={send} aria-busy={busy}>
+      <form
+        ref={form}
+        className="stack"
+        onSubmit={send}
+        onChange={(event) => {
+          if (
+            error instanceof CatalogInputError &&
+            event.target instanceof HTMLInputElement &&
+            event.target.name === error.field
+          )
+            setError(null)
+        }}
+        aria-busy={busy}
+      >
         <fieldset className="stack catalog-fieldset" disabled={busy}>
           {children}
         </fieldset>
-        <Notice error={error} />
+        {Boolean(error) && (
+          <div id={errorId}>
+            <Notice error={error instanceof CatalogInputError ? error.message : error} />
+          </div>
+        )}
         <div className="actions catalog-form-actions">
           <button type="button" onClick={onClose} disabled={busy}>
             Отмена

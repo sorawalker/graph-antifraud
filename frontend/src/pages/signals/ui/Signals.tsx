@@ -2,26 +2,26 @@ import { lazy, Suspense, useMemo, useState } from 'react'
 import {
   ArrowUpRight,
   Check,
-  ChevronLeft,
-  ChevronRight,
   Fingerprint,
   MoveRight,
   RefreshCw,
   Repeat2,
   Route,
   ScanEye,
+  Search,
   X,
 } from 'lucide-react'
 import { rules, signalCount, statuses } from '@/entities/alert'
 import { useGetAlert, useListAlerts, type Alert, type User } from '@/shared/api'
 import { amount, date, num, operationTime } from '@/shared/lib'
-import { Select, Empty, Loading, Notice } from '@/shared/ui'
+import { Select, Empty, Loading, Notice, Pager } from '@/shared/ui'
 import { useAlertReview } from '../model/useAlertReview'
 import './signals.css'
 
 const EvidenceGraph = lazy(() => import('./EvidenceGraph'))
-const color = { new: 'blue', review: 'warn', confirmed: 'bad', rejected: '' }
+const color = { new: 'info', review: 'warn', confirmed: 'good', rejected: '' }
 const icons = { cycle: Repeat2, transit: Route, shared: Fingerprint }
+const statusFilters = ['', 'new', 'review', 'confirmed', 'rejected'] as const
 
 function RuleName({ rule }: { rule: Alert['rule'] }) {
   const Icon = icons[rule]
@@ -33,7 +33,7 @@ function RuleName({ rule }: { rule: Alert['rule'] }) {
   )
 }
 function Status({ status }: { status: Alert['status'] }) {
-  return <span className={'tag ' + color[status]}>{statuses[status]}</span>
+  return <span className={'tag signal-status ' + color[status]}>{statuses[status]}</span>
 }
 function Investigation({ id, canEdit }: { id: string; canEdit: boolean }) {
   const { data, error, refetch, isFetching } = useGetAlert(id)
@@ -45,38 +45,18 @@ function Investigation({ id, canEdit }: { id: string; canEdit: boolean }) {
   const disabled = busy || isFetching
   const chosen = selected ?? evidence[0]?.id ?? ''
   return (
-    <div className="stack">
-      <section className="panel pad signal-head stack">
-        <div className="spread">
-          <div className="row">
-            <RuleName rule={a.rule} />
-            <Status status={a.status} />
-            <span className="muted small mono">#{a.id.slice(0, 8)}</span>
-          </div>
-          {canEdit && (
-            <div className="actions">
-              {a.status === 'new' && (
-                <button className="primary" disabled={disabled} onClick={() => decide('review')}>
-                  <ScanEye size={16} aria-hidden="true" />
-                  Взять на проверку
-                </button>
-              )}
-              {a.status === 'review' && (
-                <>
-                  <button disabled={disabled} onClick={() => decide('rejected')}>
-                    <X size={16} aria-hidden="true" />
-                    Отклонить
-                  </button>
-                  <button className="primary" disabled={disabled} onClick={() => decide('confirmed')}>
-                    <Check size={16} aria-hidden="true" />
-                    Подтвердить
-                  </button>
-                </>
-              )}
-            </div>
-          )}
-        </div>
+    <div className="panel signal-workspace">
+      <section className="signal-head" aria-label="Основание и статус сигнала">
         <div className="signal-info">
+          <div className="row">
+            <h2>
+              <RuleName rule={a.rule} />
+            </h2>
+            <Status status={a.status} />
+            <span className="muted small mono" title={a.id}>
+              #{a.id.slice(0, 8)}
+            </span>
+          </div>
           <p>{a.explanation}</p>
           <div className="row muted small">
             <a href={'#/catalog/' + a.version_id}>
@@ -87,12 +67,31 @@ function Investigation({ id, canEdit }: { id: string; canEdit: boolean }) {
               Все сигналы запуска <ArrowUpRight size={14} aria-hidden="true" />
             </a>
           </div>
-          {a.status === 'review' && canEdit && (
-            <small className="muted">
-              Решение сохранится в журнале. После подтверждения или отклонения статус изменить нельзя.
-            </small>
-          )}
         </div>
+        {canEdit && (a.status === 'new' || a.status === 'review') && (
+          <div className="signal-review">
+            {a.status === 'new' ? (
+              <button className="primary" disabled={disabled} onClick={() => decide('review')}>
+                <ScanEye size={16} aria-hidden="true" />
+                Взять на проверку
+              </button>
+            ) : (
+              <>
+                <div className="actions">
+                  <button disabled={disabled} onClick={() => decide('rejected')}>
+                    <X size={16} aria-hidden="true" />
+                    Отклонить
+                  </button>
+                  <button className="primary" disabled={disabled} onClick={() => decide('confirmed')}>
+                    <Check size={16} aria-hidden="true" />
+                    Подтвердить
+                  </button>
+                </div>
+                <small className="muted">Решение сохранится в журнале. Изменить его будет нельзя.</small>
+              </>
+            )}
+          </div>
+        )}
         <Notice
           error={problem}
           retry={() => {
@@ -110,71 +109,82 @@ function Investigation({ id, canEdit }: { id: string; canEdit: boolean }) {
           onSelect={select}
         />
       </Suspense>
-      <section className="panel">
-        <div className="spread pad">
-          <h2>Операции в сигнале</h2>
-          <span className="muted small">Время указано для вашего часового пояса</span>
+      <section className="signal-operations" aria-labelledby="evidence-operations">
+        <div className="spread evidence-heading">
+          <div className="row">
+            <h2 id="evidence-operations">Операции в сигнале</h2>
+            <span className="tag">{num(evidence.length)}</span>
+          </div>
+          {evidence.length > 0 && <span className="muted small">Местное время</span>}
         </div>
-        <div className="table-scroll">
-          <table className="signal-evidence records" role="table" aria-label="Операции в сигнале">
-            <thead role="rowgroup">
-              <tr role="row">
-                <th scope="col" role="columnheader">
-                  Операция
-                </th>
-                <th scope="col" role="columnheader">
-                  Время
-                </th>
-                <th scope="col" role="columnheader">
-                  Отправитель
-                </th>
-                <th scope="col" role="columnheader">
-                  Получатель
-                </th>
-                <th scope="col" role="columnheader" className="right">
-                  Сумма
-                </th>
-                <th scope="col" role="columnheader">
-                  Устройство и IP
-                </th>
-              </tr>
-            </thead>
-            <tbody role="rowgroup">
-              {evidence.map((t) => (
-                <tr
-                  role="row"
-                  key={t.id}
-                  className={t.id === chosen ? 'selected' : ''}
-                  onClick={() => select(t.id)}
-                >
-                  <td role="cell" data-label="Операция">
-                    <button className="link" aria-pressed={t.id === chosen} onClick={() => select(t.id)}>
-                      {t.id}
-                    </button>
-                  </td>
-                  <td role="cell" data-label="Время">
-                    {operationTime(t.occurred_at)}
-                  </td>
-                  <td role="cell" data-label="Отправитель">
-                    {t.from}
-                    <small>{t.from_client}</small>
-                  </td>
-                  <td role="cell" data-label="Получатель">
-                    {t.to}
-                    <small>{t.to_client}</small>
-                  </td>
-                  <td role="cell" className="right" data-label="Сумма">
-                    <strong>{amount(t.amount_minor, t.currency)}</strong>
-                  </td>
-                  <td role="cell" data-label="Устройство и IP">
-                    {t.device || 'Устройство не указано'}
-                    <small>{t.ip || 'IP не указан'}</small>
-                  </td>
+        {evidence.length ? (
+          <div className="table-scroll">
+            <table className="signal-evidence records" role="table" aria-label="Операции в сигнале">
+              <thead role="rowgroup">
+                <tr role="row">
+                  <th scope="col" role="columnheader">
+                    Операция
+                  </th>
+                  <th scope="col" role="columnheader">
+                    Время
+                  </th>
+                  <th scope="col" role="columnheader">
+                    Отправитель
+                  </th>
+                  <th scope="col" role="columnheader">
+                    Получатель
+                  </th>
+                  <th scope="col" role="columnheader" className="right">
+                    Сумма
+                  </th>
+                  <th scope="col" role="columnheader">
+                    Устройство и IP
+                  </th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody role="rowgroup">
+                {evidence.map((t) => (
+                  <tr
+                    role="row"
+                    key={t.id}
+                    className={t.id === chosen ? 'selected' : ''}
+                    onClick={() => select(t.id)}
+                  >
+                    <td role="cell" data-label="Операция">
+                      <button
+                        className="link"
+                        aria-pressed={t.id === chosen}
+                        onClick={() => select(t.id)}
+                      >
+                        {t.id}
+                      </button>
+                    </td>
+                    <td role="cell" data-label="Время">
+                      {operationTime(t.occurred_at)}
+                    </td>
+                    <td role="cell" data-label="Отправитель">
+                      {t.from}
+                      <small>{t.from_client}</small>
+                    </td>
+                    <td role="cell" data-label="Получатель">
+                      {t.to}
+                      <small>{t.to_client}</small>
+                    </td>
+                    <td role="cell" className="right" data-label="Сумма">
+                      <strong>{amount(t.amount_minor, t.currency)}</strong>
+                    </td>
+                    <td role="cell" data-label="Устройство и IP">
+                      {t.device || 'Устройство не указано'}
+                      <small>{t.ip || 'IP не указан'}</small>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <Empty title="Нет операций в сигнале" />
+        )}
       </section>
     </div>
   )
@@ -183,66 +193,63 @@ function Investigation({ id, canEdit }: { id: string; canEdit: boolean }) {
 function Inbox({ run }: { run: string }) {
   const { data, error, refetch, isFetching } = useListAlerts(run ? { run_id: run } : undefined)
   const [text, search] = useState('')
-  const [status, filterStatus] = useState('')
+  const [status, filterStatus] = useState<Alert['status'] | ''>('')
   const [rule, filterRule] = useState('')
   const [page, setPage] = useState(0)
-  const q = text.trim().toLowerCase()
-  const filtered = useMemo(
+  const q = text.trim().toLowerCase().replace(/^#/, '')
+  const matches = useMemo(
     () =>
       data?.filter(
         (a) =>
           (!rule || a.rule === rule) &&
-          (!status || a.status === status) &&
           (!q || [a.id, a.name, a.explanation, ...a.ids].some((s) => s.toLowerCase().includes(q))),
       ) || [],
-    [data, rule, status, q],
+    [data, rule, q],
   )
+  const counts = { new: 0, review: 0, confirmed: 0, rejected: 0 }
+  for (const alert of matches) counts[alert.status]++
+  const filtered = status ? matches.filter((alert) => alert.status === status) : matches
   const size = 20
   const last = Math.max(0, Math.ceil(filtered.length / size) - 1)
   const current = Math.min(page, last)
   const start = current * size
   return (
-    <section className="panel">
-      <div className="pad stack">
-        <div className="spread">
-          <div className="signal-list-title">
-            <h2>{data ? signalCount(filtered.length) : 'Список сигналов'}</h2>
-            <p className="hint">Совпадение с правилом требует проверки аналитика.</p>
-          </div>
-          <div className="row">
-            {run && (
-              <a href="#/signals" className="button compact">
-                Все запуски <X size={14} aria-hidden="true" />
-              </a>
-            )}
+    <section className="signal-inbox" aria-label="Очередь сигналов">
+      {data && data.length > 0 && (
+        <div className="signal-status-filters" role="group" aria-label="Статус сигнала">
+          {statusFilters.map((value) => (
             <button
-              className="icon-only"
-              title="Обновить список"
-              aria-label="Обновить список"
-              disabled={isFetching}
-              onClick={() => refetch()}
+              type="button"
+              key={value}
+              className="ghost compact"
+              aria-pressed={status === value}
+              onClick={() => {
+                filterStatus(value)
+                setPage(0)
+              }}
             >
-              <RefreshCw size={17} aria-hidden="true" />
+              {value ? statuses[value] : 'Все сигналы'}{' '}
+              <span>{num(value ? counts[value] : matches.length)}</span>
             </button>
-          </div>
+          ))}
         </div>
-        {run && data?.length ? (
-          <div className="row small muted">
-            Выбран запуск {date(data[0].created_at)} · {data[0].name} · v{data[0].revision}
-          </div>
-        ) : null}
+      )}
+      <div className="signal-inbox__header">
         <div className="signal-filters">
           <label>
             Поиск по сигналам
-            <input
-              type="search"
-              placeholder="Набор, сигнал, ID перевода"
-              value={text}
-              onChange={(e) => {
-                search(e.target.value)
-                setPage(0)
-              }}
-            />
+            <span className="search-field">
+              <Search size={16} aria-hidden="true" />
+              <input
+                type="search"
+                placeholder="Набор, сигнал, ID перевода"
+                value={text}
+                onChange={(e) => {
+                  search(e.target.value)
+                  setPage(0)
+                }}
+              />
+            </span>
           </label>
           <label>
             Правило
@@ -261,24 +268,32 @@ function Inbox({ run }: { run: string }) {
               ))}
             </Select>
           </label>
-          <label>
-            Статус сигнала
-            <Select
-              value={status}
-              onChange={(e) => {
-                filterStatus(e.target.value)
-                setPage(0)
-              }}
-            >
-              <option value="">Все статусы</option>
-              {Object.entries(statuses).map(([v, n]) => (
-                <option key={v} value={v}>
-                  {n}
-                </option>
-              ))}
-            </Select>
-          </label>
         </div>
+        <div className="signal-inbox__tools">
+          <p aria-live="polite" className="muted small">
+            {data ? signalCount(filtered.length) : 'Список сигналов'}
+          </p>
+          {run && (
+            <a href="#/signals" className="button compact">
+              Все запуски <X size={14} aria-hidden="true" />
+            </a>
+          )}
+          <button
+            type="button"
+            className="icon-only"
+            title="Обновить список"
+            aria-label="Обновить список"
+            disabled={isFetching}
+            onClick={() => refetch()}
+          >
+            <RefreshCw size={17} aria-hidden="true" />
+          </button>
+        </div>
+        {run && data?.length ? (
+          <p className="small muted signal-inbox__run">
+            Запуск {date(data[0].created_at)} · {data[0].name} · v{data[0].revision}
+          </p>
+        ) : null}
       </div>
       {error ? (
         <div className="pad">
@@ -294,6 +309,7 @@ function Inbox({ run }: { run: string }) {
                 search('')
                 filterRule('')
                 filterStatus('')
+                setPage(0)
               }}
             >
               Сбросить фильтры
@@ -336,7 +352,9 @@ function Inbox({ run }: { run: string }) {
                         <a href={href}>
                           <RuleName rule={a.rule} />
                         </a>
-                        <small className="mono">#{a.id.slice(0, 8)}</small>
+                        <small className="mono" title={a.id}>
+                          #{a.id.slice(0, 8)}
+                        </small>
                       </td>
                       <td role="cell" className="record-wide" data-label="Основание">
                         {a.explanation}
@@ -351,6 +369,7 @@ function Inbox({ run }: { run: string }) {
                       <td role="cell" data-label="Проверка">
                         <a href={href} className="link">
                           Открыть
+                          <ArrowUpRight size={14} aria-hidden="true" />
                         </a>
                       </td>
                     </tr>
@@ -364,20 +383,7 @@ function Inbox({ run }: { run: string }) {
               <span>
                 {num(start + 1)}–{num(Math.min(start + size, filtered.length))} из {num(filtered.length)}
               </span>
-              <div className="row">
-                <button className="compact" disabled={!current} onClick={() => setPage(current - 1)}>
-                  <ChevronLeft size={16} aria-hidden="true" />
-                  Назад
-                </button>
-                <button
-                  className="compact"
-                  disabled={current === last}
-                  onClick={() => setPage(current + 1)}
-                >
-                  Далее
-                  <ChevronRight size={16} aria-hidden="true" />
-                </button>
-              </div>
+              <Pager page={current} count={filtered.length} size={size} onPage={setPage} />
             </div>
           )}
         </>

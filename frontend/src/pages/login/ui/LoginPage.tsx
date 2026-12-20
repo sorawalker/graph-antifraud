@@ -17,6 +17,7 @@ export default function LoginPage({ onLogin }: { onLogin: (user: User) => void }
   }, [title])
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (busy) return
     const form = new FormData(event.currentTarget)
     setBusy(true)
     setError('')
@@ -41,25 +42,19 @@ export default function LoginPage({ onLogin }: { onLogin: (user: User) => void }
       <section className="entry">
         <header className="spread">
           <Brand />
-          <ThemeToggle compact />
+          <ThemeToggle />
         </header>
         <div className="login-box">
           <h1>{title}</h1>
           <p>
             {register
               ? 'После регистрации вы получите роль аналитика.'
-              : 'Проверяйте банковские переводы и качество исходных данных.'}
+              : 'Введите логин и пароль для доступа к данным.'}
           </p>
           <form onSubmit={submit} className="stack" key={String(register)}>
             <label>
               Логин
-              <input
-                name="login"
-                autoComplete="username"
-                required
-                maxLength={64}
-                placeholder="Введите логин"
-              />
+              <input name="login" spellCheck={false} autoComplete="username" required maxLength={64} />
             </label>
             <div>
               <label htmlFor="password">Пароль</label>
@@ -71,7 +66,6 @@ export default function LoginPage({ onLogin }: { onLogin: (user: User) => void }
                   required
                   maxLength={72}
                   autoComplete={register ? 'new-password' : 'current-password'}
-                  placeholder={register ? 'Придумайте пароль' : 'Введите пароль'}
                   aria-describedby={register ? 'password-hint' : undefined}
                 />
                 <button

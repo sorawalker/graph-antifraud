@@ -1,40 +1,34 @@
 .settings-form {
-  max-inline-size: 64rem;
+  max-inline-size: 72rem;
 }
 
-.settings-fieldset,
-.settings-rule {
+.settings-fieldset {
   min-inline-size: 0;
   margin: 0;
   padding: 0;
   border: 0;
 }
 
-.settings-rule legend {
-  margin-bottom: var(--space-2);
-  padding: 0;
-  color: var(--ink);
-  font-weight: 700;
-}
-
-.settings-rules,
-.settings-rule,
+.settings-notes,
 .settings-parameters {
   display: grid;
   gap: var(--space-4);
-}
-
-.settings-rules {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
-}
-
-.settings-rule {
-  align-items: end;
-  gap: var(--space-2);
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.5rem), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
 }
 
 .settings-parameters {
   align-items: end;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+}
+
+.settings-notes strong {
+  color: var(--ink);
+}
+
+@container (width > 42rem) {
+  .settings-rules {
+    table-layout: fixed;
+  }
+  .settings-rules input {
+    max-width: 13rem;
+  }
 }

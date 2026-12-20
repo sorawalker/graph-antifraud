@@ -19,6 +19,50 @@ const actions = {
   review_duplicates: 'Проверка дубликатов',
 }
 
+function EcologySummary({ data }: { data: Dashboard }) {
+  const { report } = data
+  return (
+    <section className="ecology-summary" aria-labelledby="ecology-index">
+      <div className="pad">
+        <h2 id="ecology-index">Экоиндекс</h2>
+        <div className="ecology-score">
+          {report.score === null ? (
+            <strong className="ecology-unrated">Нет оценки</strong>
+          ) : (
+            <>
+              <strong>{num(report.score, 1)}</strong>
+              <span>из 100</span>
+            </>
+          )}
+        </div>
+      </div>
+      <dl className="pad">
+        <div>
+          <dt>Исходные файлы</dt>
+          <dd>{bytes(report.bytes)}</dd>
+        </div>
+        <div>
+          <dt>Стоимость хранения в месяц</dt>
+          <dd>{estimateText(report.total_cost.rub_per_month)} ₽</dd>
+        </div>
+        <div>
+          <dt>Энергия в месяц</dt>
+          <dd>{estimateText(report.total_cost.kwh_per_month)} кВт·ч</dd>
+        </div>
+      </dl>
+      <nav className="row ecology-scope" aria-label="Состав отчёта">
+        <a href="#/catalog">Наборы данных · {num(report.objects)}</a>
+        <span>
+          Прошли проверку · {num(report.quality.valid)} из {num(report.quality.total)} операций
+        </span>
+        <a href="#/signals">
+          Сигналы · {num(data.alerts)}, подтверждено · {num(data.confirmed)}
+        </a>
+      </nav>
+    </section>
+  )
+}
+
 function Quality({ data: d }: { data: Dashboard }) {
   const r = d.report
   const groups = [
@@ -58,7 +102,7 @@ function Quality({ data: d }: { data: Dashboard }) {
     },
   ]
   return (
-    <section className="panel pad stack">
+    <section className="stack ecology-quality">
       <div className="spread">
         <h2>Состав индекса</h2>
         <a href="#/settings" className="small">
@@ -68,13 +112,15 @@ function Quality({ data: d }: { data: Dashboard }) {
       <div className="eco-groups">
         {groups.map((g) => (
           <div key={g.name}>
-            <div className="spread">
+            <div className="eco-factor">
               <h3>{g.name}</h3>
-              <span className="tag">Вес {g.weight} %</span>
+              <span className="small muted">Вес {g.weight} %</span>
             </div>
-            <strong>{pct(g.v)}</strong>
-            <div className="meter">
-              <div style={{ width: pctWidth(g.v) }} />
+            <div className="eco-ratio">
+              <strong>{pct(g.v)}</strong>
+              <div className="meter" aria-hidden="true">
+                <div style={{ width: pctWidth(g.v) }} />
+              </div>
             </div>
             <dl>
               {g.rows.map(([label, value]) => (
@@ -105,7 +151,7 @@ function Costs({ data: d }: { data: Dashboard }) {
     ['Неактивные данные', r.stale_cost],
   ]
   return (
-    <section className="panel">
+    <section className="ecology-section">
       <div className="pad">
         <h2>Хранение за месяц</h2>
         <p className="hint">
@@ -164,7 +210,7 @@ function Recommendations({ report: r }: { report: EcologyReport }) {
     ...r.delete_candidates.map((c) => ({ ...c, action: 'К удалению' })),
   ]
   return (
-    <section className="panel pad stack">
+    <section className="ecology-section pad stack">
       <h2>Рекомендации</h2>
       {!r.recommendations.length ? (
         <p className="muted">У текущих наборов нет выявленных проблем хранения или качества.</p>
@@ -184,7 +230,7 @@ function Recommendations({ report: r }: { report: EcologyReport }) {
                   </span>
                 )}
                 {rec.savings.bytes > 0 && (
-                  <span className="tag blue">
+                  <span className="tag info">
                     {bytes(rec.savings.bytes)} · {estimateText(rec.savings.rub_per_month)} ₽/мес.
                   </span>
                 )}
@@ -246,22 +292,24 @@ function Recommendations({ report: r }: { report: EcologyReport }) {
 export default function EcologyPage({ user }: { user: User }) {
   const { data, error, isFetching, refetch } = useGetDashboard()
   const refresh = () => void refetch()
-  if (error) return <Notice error={error} retry={refresh} />
+  if (!data && error) return <Notice error={error} retry={refresh} />
   if (!data) return <Loading variant="dashboard">Загружаем отчёт о качестве данных…</Loading>
   return (
     <DashboardReport
       data={data}
       loading={isFetching}
+      error={error}
+      summary={
+        <div className="ecology-sheet">
+          <EcologySummary data={data} />
+          {data.report.objects > 0 && <Quality data={data} />}
+        </div>
+      }
       refresh={refresh}
       editable={user.role !== 'auditor'}
-      beforeCharts={
-        <>
-          <Quality data={data} />
-          <Recommendations report={data.report} />
-        </>
-      }
+      beforeCharts={<Costs data={data} />}
     >
-      <Costs data={data} />
+      <Recommendations report={data.report} />
     </DashboardReport>
   )
 }

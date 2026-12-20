@@ -35,7 +35,7 @@ export function UsersPage({ user, refreshUser }: { user: User; refreshUser: () =
       {!!data?.length && (
         <section className="panel" aria-label="Учётные записи">
           <div className="pad">
-            <h2>Учётные записи</h2>
+            <h2>Управление ролями</h2>
             <p className="muted small section-description">
               Администратор управляет доступом, аналитик работает с данными, аудитор просматривает журнал
               действий.
@@ -61,15 +61,17 @@ export function UsersPage({ user, refreshUser }: { user: User; refreshUser: () =
                   const role = drafts[account.id] ?? account.role
                   const isLastAdmin = account.role === 'admin' && adminCount === 1
                   return (
-                    <tr key={account.id} role="row">
+                    <tr
+                      key={account.id}
+                      role="row"
+                      className={account.role !== role ? 'selected' : undefined}
+                    >
                       <th role="rowheader" scope="row" className="users-login">
                         {account.login}{' '}
                         {account.id === user.id && <span className="muted small">Вы</span>}
                       </th>
                       <td role="cell" data-label="Текущая роль">
-                        <span className={`tag${account.role === 'admin' ? ' blue' : ''}`}>
-                          {roles[account.role]}
-                        </span>
+                        <span>{roles[account.role]}</span>
                       </td>
                       <td
                         role="cell"
@@ -100,7 +102,7 @@ export function UsersPage({ user, refreshUser }: { user: User; refreshUser: () =
                             </label>
                             <button
                               type="button"
-                              className="compact"
+                              className={account.role !== role ? 'primary' : ''}
                               disabled={!!pending || isFetching || account.role === role}
                               onClick={() => void save(account, role)}
                             >

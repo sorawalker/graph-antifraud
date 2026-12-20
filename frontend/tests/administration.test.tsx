@@ -137,3 +137,22 @@ it('сохраняет тариф, удельный расход и все тр�
     ]),
   )
 })
+
+it('ищет по коду действия во всём журнале и возвращает первую страницу', async () => {
+  mockFetch(
+    Array.from({ length: 26 }, (_, index) => ({
+      id: String(index),
+      user: 'user' + index,
+      action: index === 0 ? 'version.read' : 'login',
+      detail: '',
+      created_at: createdAt,
+    })),
+  )
+  render(<AuditPage />)
+  fireEvent.click(await screen.findByRole('button', { name: 'Следующая страница' }))
+  expect(screen.getByText('user25')).toBeTruthy()
+  expect(screen.queryByText('user0')).toBeNull()
+  fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'version.read' } })
+  expect(screen.getByText('user0')).toBeTruthy()
+  expect(screen.queryByText('user25')).toBeNull()
+})

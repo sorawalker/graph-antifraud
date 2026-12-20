@@ -1,5 +1,5 @@
 import { memo, useMemo, useState } from 'react'
-import { ArrowUpRight, RefreshCw } from 'lucide-react'
+import { RefreshCw, Search } from 'lucide-react'
 import { rules, signalCount } from '@/entities/alert'
 import { RunStatus, runStatusLabels } from '@/entities/analysis-run'
 import { StartAnalysis, StartAnalysisLink } from '@/features/start-analysis'
@@ -47,9 +47,7 @@ const Execution = memo(function Execution({ run: r }: { run: Run }) {
       </td>
       <td role="cell" data-label="Результат">
         {r.status === 'done' ? (
-          <a href={'#/signals?run=' + r.id}>
-            {signalCount(r.alert_count)} <ArrowUpRight size={15} aria-hidden="true" />
-          </a>
+          <a href={'#/signals?run=' + r.id}>{signalCount(r.alert_count)}</a>
         ) : (
           'Нет результата'
         )}
@@ -78,18 +76,39 @@ export default function Runs({
     },
   })
   const [filter, setFilter] = useState('')
-  const visible = useMemo(
-    () => (filter ? data?.filter((r) => r.status === filter) : data),
-    [data, filter],
-  )
+  const [query, setQuery] = useState('')
+  const [sort, setSort] = useState('newest')
+  const visible = useMemo(() => {
+    const term = query.trim().toLocaleLowerCase('ru')
+    const rows = data?.filter(
+      (run) =>
+        (!filter || run.status === filter) &&
+        (!term || [run.name, run.user].some((value) => value.toLocaleLowerCase('ru').includes(term))),
+    )
+    if (sort === 'signals') {
+      const count = (run: Run) => (run.status === 'done' ? run.alert_count : -1)
+      rows?.sort((a, b) => count(b) - count(a))
+    } else if (sort === 'oldest') {
+      rows?.reverse()
+    }
+    return rows
+  }, [data, filter, query, sort])
   return (
     <section className="panel">
-      <div className="spread pad run-toolbar">
-        <div>
-          <h2>История запусков</h2>
-          <p className="hint">Активные задания обновляются автоматически.</p>
-        </div>
-        <div className="row run-controls">
+      <div className="pad stack">
+        <div className="run-controls">
+          <label>
+            Поиск
+            <span className="search-field">
+              <Search size={16} aria-hidden="true" />
+              <input
+                type="search"
+                placeholder="Набор или инициатор"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+              />
+            </span>
+          </label>
           <label>
             Статус запуска
             <Select value={filter} onChange={(e) => setFilter(e.target.value)}>
@@ -101,17 +120,32 @@ export default function Runs({
               ))}
             </Select>
           </label>
-          <button
-            className="icon-only"
-            title="Обновить список"
-            aria-label="Обновить список"
-            onClick={() => refetch()}
-            disabled={isFetching}
-          >
-            <RefreshCw size={17} aria-hidden="true" />
-          </button>
-          {user.role !== 'auditor' && <StartAnalysisLink />}
+          <label>
+            Сортировка
+            <Select value={sort} onChange={(event) => setSort(event.target.value)}>
+              <option value="newest">Сначала новые</option>
+              <option value="oldest">Сначала старые</option>
+              <option value="signals">Больше сигналов</option>
+            </Select>
+          </label>
+          <div className="row">
+            <button
+              className="icon-only"
+              title="Обновить список"
+              aria-label="Обновить список"
+              onClick={() => refetch()}
+              disabled={isFetching}
+            >
+              <RefreshCw size={17} aria-hidden="true" />
+            </button>
+            {user.role !== 'auditor' && <StartAnalysisLink />}
+          </div>
         </div>
+        {visible && (
+          <p role="status" className="small muted">
+            Запусков в выборке · {num(visible.length)} из {num(data?.length ?? 0)}
+          </p>
+        )}
       </div>
       {error ? (
         <div className="pad">
@@ -120,9 +154,17 @@ export default function Runs({
       ) : !visible ? (
         <Loading>Загружаем историю запусков…</Loading>
       ) : !visible.length ? (
-        <Empty title={filter ? 'Нет запусков с таким статусом' : 'Запусков пока нет'}>
-          {filter ? (
-            <p>Выберите «Все статусы», чтобы увидеть остальные запуски.</p>
+        <Empty title={filter || query ? 'Нет подходящих запусков' : 'Запусков пока нет'}>
+          {filter || query ? (
+            <button
+              onClick={() => {
+                setFilter('')
+                setQuery('')
+                setSort('newest')
+              }}
+            >
+              Сбросить фильтры
+            </button>
           ) : user.role !== 'auditor' ? (
             <p>Откройте «Новый анализ», чтобы выбрать набор данных и параметры проверки.</p>
           ) : (
@@ -168,6 +210,8 @@ export default function Runs({
           }}
           onCreated={() => {
             setFilter('')
+            setQuery('')
+            setSort('newest')
             void refetch()
           }}
         />

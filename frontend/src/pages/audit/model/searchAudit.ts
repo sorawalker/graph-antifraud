@@ -30,7 +30,7 @@ const actions = new Map([
 ])
 
 function actionLabel(action: string) {
-  return actions.get(action) ?? 'Другое действие'
+  return actions.get(action) ?? `Другое действие (${action})`
 }
 
 function auditDetail({ action, detail }: AuditEvent): string {
@@ -79,7 +79,14 @@ export function searchAudit(data: AuditEvent[], query: string) {
       time: date(event.created_at),
     }))
     .filter((event) => {
-      const searchable = [event.label, event.user, event.description, event.time, event.detail]
+      const searchable = [
+        event.label,
+        event.action,
+        event.user,
+        event.description,
+        event.time,
+        event.detail,
+      ]
         .join(' ')
         .toLocaleLowerCase('ru')
       return terms.every((term) => searchable.includes(term))

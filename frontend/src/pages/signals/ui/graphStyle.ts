@@ -3,6 +3,7 @@ import type { StylesheetJson } from 'cytoscape'
 export function graphStyle(): StylesheetJson {
   const styles = getComputedStyle(document.documentElement)
   const token = (name: string) => styles.getPropertyValue('--' + name).trim()
+  const font = (token('font') || styles.fontFamily).replaceAll("'", '"')
   const graphColors = {
     account: token('graph-account'),
     transfer: token('graph-transfer'),
@@ -20,7 +21,7 @@ export function graphStyle(): StylesheetJson {
         'border-color': graphColors.account,
         'border-width': 1.4,
         label: 'data(label)',
-        'font-family': 'Manrope Variable, sans-serif',
+        'font-family': font,
         'font-size': 13,
         'font-weight': 700,
         color: token('ink'),
@@ -37,6 +38,7 @@ export function graphStyle(): StylesheetJson {
     {
       selector: 'node.artifact',
       style: {
+        shape: 'cut-rectangle',
         width: 132,
         height: 38,
         'text-max-width': '120px',
@@ -61,7 +63,7 @@ export function graphStyle(): StylesheetJson {
         'arrow-scale': 1.12,
         width: 1.7,
         label: 'data(label)',
-        'font-family': 'Manrope Variable, sans-serif',
+        'font-family': font,
         'font-size': 13,
         'font-weight': 700,
         color: token('ink'),
@@ -75,7 +77,11 @@ export function graphStyle(): StylesheetJson {
     },
     {
       selector: 'edge.transfer.narrow',
-      style: { 'font-size': 12, 'text-margin-y': -8 },
+      style: { label: '', 'font-size': 12 },
+    },
+    {
+      selector: 'edge.transfer.dense',
+      style: { 'min-zoomed-font-size': 12 },
     },
     {
       selector: 'edge.association, edge.ip-recipient',
@@ -99,7 +105,7 @@ export function graphStyle(): StylesheetJson {
         'target-arrow-color': graphColors.chosen,
         'text-background-color': token('brand-soft'),
         color: token('brand-hover'),
-        'min-zoomed-font-size': 0,
+        'min-zoomed-font-size': 7,
         'z-index': 5,
         'z-index-compare': 'manual',
       },
@@ -107,9 +113,22 @@ export function graphStyle(): StylesheetJson {
     {
       selector: 'node.chosen-end',
       style: {
+        'background-color': token('brand-soft'),
         'border-color': graphColors.chosen,
         'border-width': 2,
       },
+    },
+    {
+      selector: 'node.focused, edge.focused',
+      style: { opacity: 0.18 },
+    },
+    {
+      selector: 'node.focused.chosen-end, edge.focused.chosen',
+      style: { opacity: 1 },
+    },
+    {
+      selector: 'edge.transfer.narrow.focused.chosen',
+      style: { label: 'data(label)' },
     },
   ]
 }

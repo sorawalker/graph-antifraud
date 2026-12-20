@@ -13,15 +13,15 @@ import {
 import type { Role } from '@/entities/user'
 
 const pages = [
-  { path: 'overview', name: 'Обзор', icon: LayoutDashboard, group: 'Рабочая область' },
-  { path: 'catalog', name: 'Наборы данных', icon: Database, group: 'Рабочая область' },
-  { path: 'runs', name: 'Анализ', icon: Workflow, group: 'Рабочая область' },
-  { path: 'signals', name: 'Сигналы', icon: ShieldAlert, group: 'Рабочая область' },
-  { path: 'ecology', name: 'Экология данных', icon: ChartNoAxesCombined, group: 'Отчёты и хранение' },
-  { path: 'audit', name: 'Журнал действий', icon: History, group: 'Отчёты и хранение' },
-  { path: 'settings', name: 'Правила хранения', icon: Settings2, group: 'Отчёты и хранение' },
-  { path: 'backups', name: 'Резервные копии', icon: Archive, group: 'Отчёты и хранение' },
-  { path: 'users', name: 'Пользователи', icon: UsersRound, group: 'Управление' },
+  { path: 'overview', name: 'Обзор', icon: LayoutDashboard, group: '' },
+  { path: 'catalog', name: 'Наборы данных', icon: Database, group: 'Расследования' },
+  { path: 'runs', name: 'Анализ', icon: Workflow, group: 'Расследования' },
+  { path: 'signals', name: 'Сигналы', icon: ShieldAlert, group: 'Расследования' },
+  { path: 'ecology', name: 'Экология данных', icon: ChartNoAxesCombined, group: 'Хранение' },
+  { path: 'settings', name: 'Правила хранения', icon: Settings2, group: 'Хранение' },
+  { path: 'backups', name: 'Резервные копии', icon: Archive, group: 'Хранение' },
+  { path: 'audit', name: 'Журнал действий', icon: History, group: 'Администрирование' },
+  { path: 'users', name: 'Пользователи', icon: UsersRound, group: 'Администрирование' },
   { path: 'author', name: 'Об авторе', icon: ContactRound, group: 'Проект' },
 ] as const
 

@@ -1,14 +1,17 @@
 import { useMemo, useState } from 'react'
 import { useListAudit } from '@/shared/api'
 import { num } from '@/shared/lib'
-import { Empty, Loading, Notice } from '@/shared/ui'
+import { Pager, Empty, Loading, Notice } from '@/shared/ui'
 import { searchAudit } from '../model/searchAudit'
 import './audit.css'
 
 export function AuditPage() {
   const { data, error, isPending, refetch } = useListAudit()
   const [query, setQuery] = useState('')
+  const [page, setPage] = useState(0)
   const rows = useMemo(() => (data ? searchAudit(data, query) : []), [data, query])
+  const size = 25
+  const current = Math.min(page, Math.max(0, Math.ceil(rows.length / size) - 1))
 
   return (
     <div className="stack wrap-anywhere">
@@ -22,13 +25,17 @@ export function AuditPage() {
               <input
                 type="search"
                 value={query}
-                onChange={(event) => setQuery(event.currentTarget.value)}
-                placeholder="Пользователь, действие или дата"
+                onChange={(event) => {
+                  setQuery(event.currentTarget.value)
+                  setPage(0)
+                }}
+                placeholder="Пользователь, действие, код или дата"
               />
             </label>
             <p className="muted small" role="status">
-              Записей в выборке {num(rows.length)}
+              Найдено записей · {num(rows.length)} из {num(data.length)}
             </p>
+            <Pager page={current} count={rows.length} size={size} onPage={setPage} />
           </div>
           {rows.length ? (
             <div className="table-scroll">
@@ -50,7 +57,7 @@ export function AuditPage() {
                   </tr>
                 </thead>
                 <tbody role="rowgroup">
-                  {rows.map((event) => (
+                  {rows.slice(current * size, (current + 1) * size).map((event) => (
                     <tr key={event.id} role="row">
                       <td role="cell" data-label="Дата и время">
                         {event.time}

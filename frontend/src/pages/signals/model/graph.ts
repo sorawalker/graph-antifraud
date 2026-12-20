@@ -100,7 +100,7 @@ export function graphPositions(
   const positions: Record<string, Position> = {}
 
   if (rule === 'cycle') {
-    const radius = narrow ? 78 : 180
+    const radius = narrow ? 110 : 180
     accounts.forEach((id, index) => {
       const angle = (2 * Math.PI * index) / accounts.length
       positions[accountId(id)] = { x: radius * Math.cos(angle), y: 108 * Math.sin(angle) }

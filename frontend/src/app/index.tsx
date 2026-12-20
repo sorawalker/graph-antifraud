@@ -1,4 +1,4 @@
-import '@fontsource-variable/manrope'
+import '@fontsource-variable/ibm-plex-sans'
 import './styles/base.css'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'

@@ -62,40 +62,68 @@ export function SettingsForm({
           <div>
             <h2>Сроки по категориям</h2>
             <p className="muted small section-description">
-              Архивация выполняется автоматически после периода без обращений. Срок хранения
-              отсчитывается с создания версии. Удаление выполняет администратор.
+              Срок хранения должен быть не короче срока до архивации.
             </p>
           </div>
-          <div className="settings-rules">
-            {saved.policies.map((row) => (
-              <fieldset key={row.id} className="settings-rule">
-                <legend>{categories[row.id]}</legend>
-                <label>
-                  До архивации, дней
-                  <input
-                    type="number"
-                    name={`${row.id}-archive`}
-                    aria-label={`${categories[row.id]}, до архивации, дней`}
-                    min="1"
-                    max="36500"
-                    required
-                    defaultValue={row.archive_days}
-                  />
-                </label>
-                <label>
-                  Срок хранения, дней
-                  <input
-                    type="number"
-                    name={`${row.id}-delete`}
-                    aria-label={`${categories[row.id]}, срок хранения, дней`}
-                    min="1"
-                    max="36500"
-                    required
-                    defaultValue={row.delete_days}
-                  />
-                </label>
-              </fieldset>
-            ))}
+          <div className="table-scroll">
+            <table className="records settings-rules" role="table" aria-label="Сроки по категориям">
+              <thead role="rowgroup">
+                <tr role="row">
+                  <th scope="col" role="columnheader">
+                    Категория данных
+                  </th>
+                  <th scope="col" role="columnheader">
+                    До архивации, дней
+                  </th>
+                  <th scope="col" role="columnheader">
+                    Срок хранения, дней
+                  </th>
+                </tr>
+              </thead>
+              <tbody role="rowgroup">
+                {saved.policies.map((row) => (
+                  <tr key={row.id} role="row">
+                    <th scope="row" role="rowheader" className="record-wide">
+                      {categories[row.id]}
+                    </th>
+                    <td role="cell" data-label="До архивации, дней">
+                      <input
+                        type="number"
+                        name={`${row.id}-archive`}
+                        aria-describedby="archive-help"
+                        aria-label={`${categories[row.id]}, до архивации, дней`}
+                        min="1"
+                        max="36500"
+                        required
+                        defaultValue={row.archive_days}
+                      />
+                    </td>
+                    <td role="cell" data-label="Срок хранения, дней">
+                      <input
+                        type="number"
+                        name={`${row.id}-delete`}
+                        aria-describedby="delete-help"
+                        aria-label={`${categories[row.id]}, срок хранения, дней`}
+                        min="1"
+                        max="36500"
+                        required
+                        defaultValue={row.delete_days}
+                      />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="settings-notes small muted">
+            <p id="archive-help">
+              <strong>Архивация</strong> происходит автоматически после указанного числа дней без
+              обращения к версии.
+            </p>
+            <p id="delete-help">
+              <strong>Срок хранения</strong> отсчитывается с создания версии. Решение об удалении
+              принимает администратор.
+            </p>
           </div>
         </section>
         <section className="panel pad stack">

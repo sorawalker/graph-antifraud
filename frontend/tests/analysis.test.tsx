@@ -32,6 +32,7 @@ it('refreshes queued runs and shows the completed result', async () => {
   const run = {
     id: 'r',
     name: 'Операции',
+    user: 'test',
     revision: 3,
     created_at: '2025-01-01T10:00:00Z',
     params: { window_minutes: 60, tolerance_percent: 5, min_clients: 3 },
@@ -58,6 +59,10 @@ it('refreshes queued runs and shows the completed result', async () => {
   expect(await screen.findByText('В очереди')).toBeTruthy()
   const link = await screen.findByRole('link', { name: /7 сигналов/ }, { timeout: 3500 })
   expect(link.getAttribute('href')).toBe('#/signals?run=r')
+  fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'нет совпадений' } })
+  expect(screen.queryByRole('link', { name: /7 сигналов/ })).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Сбросить фильтры' }))
+  expect(screen.getByRole('link', { name: /7 сигналов/ })).toBeTruthy()
 })
 
 it('starts analysis for the selected version with the form parameters', async () => {

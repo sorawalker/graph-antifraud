@@ -2,7 +2,7 @@ import { CircleCheck, CircleX, Clock3, LoaderCircle } from 'lucide-react'
 import type { Run } from '@/shared/api'
 import { runStatusLabels } from '../model/status'
 
-const styles = { queued: 'warn', running: 'blue', done: 'good', failed: 'bad' }
+const styles = { queued: 'warn', running: 'info', done: 'good', failed: 'bad' }
 const icons = { queued: Clock3, running: LoaderCircle, done: CircleCheck, failed: CircleX }
 
 export function RunStatus({ status }: { status: Run['status'] }) {

@@ -95,6 +95,32 @@ afterEach(() => {
 })
 
 describe('каталог', () => {
+  it('показывает сбой загрузки с повтором вместо пустой инвентаризации', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => Response.json({ error: 'Ошибка каталога' }, { status: 500 })),
+    )
+    render(<Catalog user={user} />)
+    expect((await screen.findByRole('alert')).textContent).toContain('Ошибка каталога')
+    expect(screen.getByRole('button', { name: 'Повторить' })).toBeTruthy()
+    expect(screen.queryByText('В каталоге пока нет наборов')).toBeNull()
+  })
+
+  it('сохраняет поиск по хешу при закрытых идентификаторах', async () => {
+    server()
+    render(<Catalog user={user} />)
+    await screen.findByRole('link', { name: version.name })
+    const trigger = screen.getByRole('button', { name: /Сведения о версии Проверка/ })
+    expect(screen.queryByRole('dialog')).toBeNull()
+    fireEvent.change(screen.getByLabelText('Поиск'), { target: { value: version.sha256 } })
+    expect(screen.getByRole('link', { name: version.name })).toBeTruthy()
+    fireEvent.click(trigger)
+    const preview = screen.getByRole('dialog', { name: 'Сведения о версии' })
+    expect(preview.textContent).toContain(version.sha256)
+    fireEvent.click(within(preview).getByRole('button', { name: 'Закрыть' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
   it('оставляет аудитору просмотр карточки и переводов', async () => {
     const request = server()
     render(<Catalog id={id} user={{ ...user, role: 'auditor' }} />)
@@ -125,6 +151,11 @@ describe('каталог', () => {
     fireEvent.change(amountInput, { target: { value: '9007199254740991.1' } })
     fireEvent.click(submit)
     expect((await dialog.findByRole('alert')).textContent).toContain('Введите целую сумму')
+    expect(document.activeElement).toBe(amountInput)
+    expect(amountInput.getAttribute('aria-invalid')).toBe('true')
+    expect(
+      document.getElementById(amountInput.getAttribute('aria-describedby') ?? '')?.textContent,
+    ).toContain('Введите целую сумму')
     expect(request.mock.calls.some(([, init]) => init?.method === 'PUT')).toBe(false)
 
     fireEvent.change(amountInput, { target: { value: '9007199254740991' } })
