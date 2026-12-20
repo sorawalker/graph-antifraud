@@ -87,6 +87,12 @@
   margin-top: auto;
   padding-top: 22px;
 }
+.sidebar .theme-toggle {
+  justify-content: flex-start;
+  gap: var(--space-3);
+  min-height: 44px;
+  margin-block: var(--space-1) var(--space-2);
+}
 .profile {
   display: flex;
   align-items: center;

@@ -16,6 +16,12 @@
   --red-soft: #ffedef;
   --amber: #854705;
   --amber-soft: #fff2db;
+  --illustration-bg: var(--brand-hover);
+  --illustration-ink: #edf2ff;
+  --graph-account: #637c9d;
+  --graph-transfer: #536f96;
+  --graph-association: #4e6fa5;
+  --graph-chosen: #1d51bb;
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -35,6 +41,32 @@
   font-synthesis: none;
   font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
+}
+:root[data-theme='dark'] {
+  --bg: #101520;
+  --surface: #192130;
+  --ink: #edf2fc;
+  --muted: #afbdd3;
+  --line: #334156;
+  --control: #7588a5;
+  --brand: #9ab6ff;
+  --brand-hover: #c1d3ff;
+  --brand-soft: #243862;
+  --focus: #afc8ff;
+  --green: #67dfbb;
+  --green-soft: #143b38;
+  --red: #ffabae;
+  --red-soft: #502930;
+  --amber: #ffcf84;
+  --amber-soft: #44331e;
+  --illustration-bg: #172f67;
+  --graph-account: #93a8c6;
+  --graph-transfer: #90abd0;
+  --graph-association: #82a8dc;
+  --graph-chosen: #adc5ff;
+}
+:root[data-theme='dark'] .toast svg {
+  color: #096958;
 }
 * {
   box-sizing: border-box;

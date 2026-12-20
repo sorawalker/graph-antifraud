@@ -17,6 +17,22 @@ async function login(page: Page, login = 'admin', register = false) {
   await expect(page.getByRole('heading', { name: 'Обзор', exact: true })).toBeVisible()
 }
 
+test('Системная тема и выбор пользователя сохраняются при входе и перезагрузке', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await page.goto('/')
+  const root = page.locator('html')
+  await expect(root).toHaveAttribute('data-theme', 'dark', { timeout: 2000 })
+  await button(page, 'Светлая тема').click()
+  await login(page)
+  await expect(root).toHaveAttribute('data-theme', 'light')
+  await link(page, 'Об авторе').click()
+  await expect(page.locator('.author')).toBeVisible()
+  await button(page, 'Тёмная тема').click()
+  await page.reload()
+  await expect(root).toHaveAttribute('data-theme', 'dark')
+  await expect(page.locator('.author')).toBeVisible()
+})
+
 test('Повторный вход в раздел сохраняет данные до завершения фонового запроса', async ({ page }) => {
   const author = { name: 'Первый Автор', group: 'ИД', university: 'Вуз', contact: 'https://example.org' }
   await page.route('**/api/me', (route) =>
@@ -84,6 +100,14 @@ test('Анализ, решения, полный и инкрементальны
   await evidence.nth(1).click()
   await expect(evidence.nth(1)).toHaveAttribute('aria-pressed', 'true')
   await expect(page.locator('.evidence-graph select')).toHaveValue(await evidence.nth(1).innerText())
+  await button(page, 'Увеличить масштаб').click()
+  const zoom = page.locator('.evidence-graph__zoom span')
+  const scale = await zoom.innerText()
+  const theme = await page.locator('html').getAttribute('data-theme')
+  await page.locator('.theme-toggle').click()
+  await expect(page.locator('html')).not.toHaveAttribute('data-theme', theme!)
+  await expect(zoom).toHaveText(scale)
+  await expect(evidence.nth(1)).toHaveAttribute('aria-pressed', 'true')
   await page.locator('.evidence-graph select').selectOption('')
   await expect(page.locator('.signal-evidence [aria-pressed=true]')).toHaveCount(0)
   await expect(page.locator('.evidence-graph select')).toHaveValue('')

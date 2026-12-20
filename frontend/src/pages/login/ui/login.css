@@ -82,12 +82,12 @@
   border-radius: var(--radius-panel);
   padding: clamp(32px, 4vw, 70px);
   isolation: isolate;
-  color: var(--surface);
-  background: var(--brand-hover);
+  color: var(--illustration-ink);
+  background: var(--illustration-bg);
 }
 .example-top {
   font-size: 0.875rem;
-  color: var(--brand-soft);
+  color: var(--illustration-ink);
   font-weight: 650;
 }
 .example-graph {
@@ -108,7 +108,7 @@
 .example-note p {
   font-size: 1rem;
   line-height: 1.7;
-  color: var(--brand-soft);
+  color: var(--illustration-ink);
   margin-top: 12px;
 }
 @media (max-width: 880px) {

@@ -4,7 +4,7 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import type { Alert, Rule, Transfer } from '@/shared/api'
 import { amount } from '@/shared/lib'
 import { graphPositions, projectGraph, transferId } from '../model/graph'
-import { graphColors, graphStyle } from './graphStyle'
+import { graphStyle } from './graphStyle'
 import './graph.css'
 
 type Props = {
@@ -50,7 +50,7 @@ export default function EvidenceGraph({ rule, sharedBy, transfers, selected, onS
     const graph = cytoscape({
       container,
       elements: [...data.nodes, ...data.edges],
-      style: graphStyle,
+      style: graphStyle(),
       layout: { name: 'preset', fit: false },
       autounselectify: true,
       boxSelectionEnabled: false,
@@ -77,8 +77,11 @@ export default function EvidenceGraph({ rule, sharedBy, transfers, selected, onS
     resize()
     const observer = new ResizeObserver(resize)
     observer.observe(container)
+    const palette = new MutationObserver(() => graph.style(graphStyle()))
+    palette.observe(document.documentElement, { attributeFilter: ['data-theme'] })
 
     return () => {
+      palette.disconnect()
       observer.disconnect()
       graphRef.current = null
       graph.destroy()
@@ -167,24 +170,24 @@ export default function EvidenceGraph({ rule, sharedBy, transfers, selected, onS
               <li>
                 <span
                   className="evidence-graph__account-key"
-                  style={{ borderColor: graphColors.account }}
+                  style={{ borderColor: 'var(--graph-account)' }}
                   aria-hidden="true"
                 />
                 Счёт
               </li>
               <li>
-                <ArrowRight size={17} color={graphColors.transfer} aria-hidden="true" />
+                <ArrowRight size={17} color="var(--graph-transfer)" aria-hidden="true" />
                 Перевод
               </li>
               <li>
-                <ArrowRight size={17} color={graphColors.chosen} strokeWidth={3} aria-hidden="true" />
+                <ArrowRight size={17} color="var(--graph-chosen)" strokeWidth={3} aria-hidden="true" />
                 Выбранный перевод
               </li>
               {data.shared && (
                 <li>
                   <span
                     className="evidence-graph__shared-key"
-                    style={{ borderColor: graphColors.association }}
+                    style={{ borderColor: 'var(--graph-association)' }}
                     aria-hidden="true"
                   />
                   {data.shared.kind === 'device' ? 'Общее устройство' : 'Общий IP-адрес'}
@@ -194,7 +197,7 @@ export default function EvidenceGraph({ rule, sharedBy, transfers, selected, onS
                 <li>
                   <span
                     className="evidence-graph__shared-key evidence-graph__shared-key--recipient"
-                    style={{ borderColor: graphColors.association }}
+                    style={{ borderColor: 'var(--graph-association)' }}
                     aria-hidden="true"
                   />
                   Общий счёт получателя

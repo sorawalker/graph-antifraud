@@ -1,7 +1,7 @@
 import { Suspense, useEffect, useRef, useState } from 'react'
 import { ChevronLeft, LogOut, Menu, X } from 'lucide-react'
 import { type User, roles } from '@/entities/user'
-import { Brand, Loading } from '@/shared/ui'
+import { Brand, Loading, ThemeToggle } from '@/shared/ui'
 import { menu, readRoute } from '../router/navigation'
 import { PageContent } from '../router/PageContent'
 import { PageBoundary } from './PageBoundary'
@@ -103,6 +103,7 @@ export function Workspace({ user, logout, refreshUser }: WorkspaceProps) {
             </div>
           ))}
         </nav>
+        <ThemeToggle />
         <footer className="profile">
           <div className="avatar" aria-hidden="true">
             {user.login.slice(0, 1).toUpperCase()}

@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Eye, EyeOff } from 'lucide-react'
 import type { User } from '@/entities/user'
 import { login, register as createAccount, message } from '@/shared/api'
-import { Brand, Notice } from '@/shared/ui'
+import { Brand, Notice, ThemeToggle } from '@/shared/ui'
 import { Example } from './Example'
 import './login.css'
 
@@ -39,8 +39,9 @@ export default function LoginPage({ onLogin }: { onLogin: (user: User) => void }
   return (
     <main className="login">
       <section className="entry">
-        <header>
+        <header className="spread">
           <Brand />
+          <ThemeToggle compact />
         </header>
         <div className="login-box">
           <h1>{title}</h1>
