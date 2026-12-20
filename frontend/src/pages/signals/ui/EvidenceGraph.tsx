@@ -1,9 +1,9 @@
 import { Select } from '@/shared/ui'
 import cytoscape, { type Core } from 'cytoscape'
-import { ArrowRight, Maximize, Minus, Plus } from 'lucide-react'
-import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { ArrowRight, Focus, Maximize, Minus, Plus } from 'lucide-react'
+import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import type { Alert, Rule, Transfer } from '@/shared/api'
-import { amount } from '@/shared/lib'
+import { amount, operationTime } from '@/shared/lib'
 import { graphPositions, projectGraph, transferId } from '../model/graph'
 import { graphStyle } from './graphStyle'
 import './graph.css'
@@ -16,11 +16,13 @@ type Props = {
   onSelect: (id: string) => void
 }
 
-const fitGraph = (graph: Core) => {
-  graph.fit(graph.elements(), 20)
+const focusedElements = '.focused.chosen, .focused.chosen-end'
+
+const fitGraph = (graph: Core, elements = graph.elements()) => {
+  graph.fit(elements, 20)
   if (graph.zoom() > 1.15) {
     graph.zoom(1.15)
-    graph.center()
+    graph.center(elements)
   }
 }
 
@@ -38,6 +40,7 @@ export default function EvidenceGraph({ rule, sharedBy, transfers, selected, onS
   const graphRef = useRef<Core | null>(null)
   const selectRef = useRef(onSelect)
   const [zoom, setZoom] = useState(100)
+  const [focused, setFocused] = useState(false)
   const data = useMemo(() => projectGraph(rule, transfers, sharedBy), [rule, transfers, sharedBy])
 
   useEffect(() => {
@@ -59,6 +62,7 @@ export default function EvidenceGraph({ rule, sharedBy, transfers, selected, onS
       maxZoom: 3,
     })
     graphRef.current = graph
+    graph.elements().toggleClass('dense', transfers.length > 24)
     graph.on('tap', 'edge.transfer', (event) => {
       selectRef.current(event.target.data('operationId'))
     })
@@ -73,7 +77,8 @@ export default function EvidenceGraph({ rule, sharedBy, transfers, selected, onS
         graph.elements().toggleClass('narrow', narrow)
         graph.layout({ name: 'preset', fit: false, positions: graphPositions(rule, data, narrow) }).run()
       }
-      fitGraph(graph)
+      const focus = graph.elements(focusedElements)
+      fitGraph(graph, focus.empty() ? graph.elements() : focus)
     }
     resize()
     const observer = new ResizeObserver(resize)
@@ -87,7 +92,7 @@ export default function EvidenceGraph({ rule, sharedBy, transfers, selected, onS
       graphRef.current = null
       graph.destroy()
     }
-  }, [data, rule])
+  }, [data, rule, transfers.length])
 
   useEffect(() => {
     const graph = graphRef.current
@@ -97,16 +102,68 @@ export default function EvidenceGraph({ rule, sharedBy, transfers, selected, onS
     graph.batch(() => {
       graph.elements('.chosen, .chosen-end').removeClass('chosen chosen-end')
       edge.addClass('chosen').connectedNodes().addClass('chosen-end')
+      graph.elements().toggleClass('focused', focused && !edge.empty())
     })
     if (edge.empty()) return
+
+    if (focused) {
+      fitGraph(graph, graph.elements(focusedElements))
+      return
+    }
 
     const bounds = edge.renderedBoundingBox()
     if (bounds.x2 <= 0 || bounds.x1 >= graph.width() || bounds.y2 <= 0 || bounds.y1 >= graph.height()) {
       graph.center(edge)
     }
-  }, [data, selected])
+  }, [data, focused, selected])
 
   const selectedTransfer = transfers.find((transfer) => transfer.id === selected)
+  const options = useMemo(
+    () =>
+      transfers.map((transfer) => (
+        <option value={transfer.id} key={transfer.id}>
+          {`${transfer.id} · ${amount(transfer.amount_minor, transfer.currency)} · ${transfer.from} → ${transfer.to}`}
+        </option>
+      )),
+    [transfers],
+  )
+
+  function showAll() {
+    setFocused(false)
+    if (graphRef.current) fitGraph(graphRef.current)
+  }
+
+  function handleGraphKey(event: KeyboardEvent<HTMLDivElement>) {
+    const graph = graphRef.current
+    if (!graph) return
+
+    switch (event.key) {
+      case 'ArrowUp':
+        graph.panBy({ x: 0, y: 32 })
+        break
+      case 'ArrowDown':
+        graph.panBy({ x: 0, y: -32 })
+        break
+      case 'ArrowLeft':
+        graph.panBy({ x: 32, y: 0 })
+        break
+      case 'ArrowRight':
+        graph.panBy({ x: -32, y: 0 })
+        break
+      case '+':
+        changeZoom(graph, 1.25)
+        break
+      case '-':
+        changeZoom(graph, 0.8)
+        break
+      case 'Home':
+        showAll()
+        break
+      default:
+        return
+    }
+    event.preventDefault()
+  }
 
   return (
     <section className="panel evidence-graph" aria-labelledby={titleId}>
@@ -124,145 +181,165 @@ export default function EvidenceGraph({ rule, sharedBy, transfers, selected, onS
       {transfers.length === 0 ? (
         <p className="evidence-graph__empty">Нет переводов для отображения.</p>
       ) : (
-        <>
-          <div
-            className="evidence-graph__viewport"
-            tabIndex={0}
-            role="group"
-            aria-label="Область графа"
-            aria-describedby={helpId}
-            onKeyDown={(event) => {
-              const graph = graphRef.current
-              if (!graph) return
-
-              const step = 32
-              switch (event.key) {
-                case 'ArrowUp':
-                  graph.panBy({ x: 0, y: step })
-                  break
-                case 'ArrowDown':
-                  graph.panBy({ x: 0, y: -step })
-                  break
-                case 'ArrowLeft':
-                  graph.panBy({ x: step, y: 0 })
-                  break
-                case 'ArrowRight':
-                  graph.panBy({ x: -step, y: 0 })
-                  break
-                case '+':
-                  changeZoom(graph, 1.25)
-                  break
-                case '-':
-                  changeZoom(graph, 0.8)
-                  break
-                case 'Home':
-                  fitGraph(graph)
-                  break
-                default:
-                  return
-              }
-              event.preventDefault()
-            }}
-          >
-            <div className="evidence-graph__canvas" ref={containerRef} aria-hidden="true" />
-          </div>
-          <div className="evidence-graph__meta">
-            <ul className="evidence-graph__legend" aria-label="Условные обозначения">
-              <li>
-                <span
-                  className="evidence-graph__account-key"
-                  style={{ borderColor: 'var(--graph-account)' }}
-                  aria-hidden="true"
-                />
-                Счёт
-              </li>
-              <li>
-                <ArrowRight size={17} color="var(--graph-transfer)" aria-hidden="true" />
-                Перевод
-              </li>
-              <li>
-                <ArrowRight size={17} color="var(--graph-chosen)" strokeWidth={3} aria-hidden="true" />
-                Выбранный перевод
-              </li>
-              {data.shared && (
-                <li>
-                  <span
-                    className="evidence-graph__shared-key"
-                    style={{ borderColor: 'var(--graph-association)' }}
-                    aria-hidden="true"
-                  />
-                  {data.shared.kind === 'device' ? 'Общее устройство' : 'Общий IP-адрес'}
-                </li>
-              )}
-              {data.shared?.kind === 'ip' && (
-                <li>
-                  <span
-                    className="evidence-graph__shared-key evidence-graph__shared-key--recipient"
-                    style={{ borderColor: 'var(--graph-association)' }}
-                    aria-hidden="true"
-                  />
-                  Общий счёт получателя
-                </li>
-              )}
-            </ul>
-            <div className="evidence-graph__zoom" role="group" aria-label="Масштаб графа">
+        <div className="evidence-graph__layout">
+          <div className="evidence-graph__scene">
+            <div className="evidence-graph__toolbar">
               <button
                 type="button"
-                className="ghost icon-only"
-                aria-label="Уменьшить масштаб"
-                title="Уменьшить масштаб"
-                onClick={() => graphRef.current && changeZoom(graphRef.current, 0.8)}
+                className="ghost compact"
+                title="Выделить выбранный перевод и приблизить его"
+                aria-pressed={focused && Boolean(selectedTransfer)}
+                disabled={!selectedTransfer}
+                onClick={() => (focused ? showAll() : setFocused(true))}
               >
-                <Minus size={16} aria-hidden="true" />
+                <Focus size={16} aria-hidden="true" />
+                Фокус на переводе
               </button>
-              <span aria-label={`Масштаб ${zoom} процентов`}>{zoom}%</span>
-              <button
-                type="button"
-                className="ghost icon-only"
-                aria-label="Увеличить масштаб"
-                title="Увеличить масштаб"
-                onClick={() => graphRef.current && changeZoom(graphRef.current, 1.25)}
-              >
-                <Plus size={16} aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                className="ghost icon-only evidence-graph__fit"
-                aria-label="Вписать граф в область"
-                title="Вписать граф в область"
-                onClick={() => graphRef.current && fitGraph(graphRef.current)}
-              >
-                <Maximize size={16} aria-hidden="true" />
-              </button>
+              <div className="evidence-graph__zoom" role="group" aria-label="Масштаб графа">
+                <button
+                  type="button"
+                  className="ghost icon-only"
+                  aria-label="Уменьшить масштаб"
+                  title="Уменьшить масштаб"
+                  onClick={() => graphRef.current && changeZoom(graphRef.current, 0.8)}
+                >
+                  <Minus size={16} aria-hidden="true" />
+                </button>
+                <span aria-label={`Масштаб ${zoom} процентов`}>{zoom}%</span>
+                <button
+                  type="button"
+                  className="ghost icon-only"
+                  aria-label="Увеличить масштаб"
+                  title="Увеличить масштаб"
+                  onClick={() => graphRef.current && changeZoom(graphRef.current, 1.25)}
+                >
+                  <Plus size={16} aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  className="ghost icon-only evidence-graph__fit"
+                  aria-label="Вписать граф в область"
+                  title="Вписать граф в область"
+                  onClick={showAll}
+                >
+                  <Maximize size={16} aria-hidden="true" />
+                </button>
+              </div>
             </div>
+            <div
+              className="evidence-graph__viewport"
+              tabIndex={0}
+              role="group"
+              aria-label="Область графа"
+              aria-describedby={helpId}
+              onKeyDown={handleGraphKey}
+            >
+              <div className="evidence-graph__canvas" ref={containerRef} aria-hidden="true" />
+            </div>
+            <div className="evidence-graph__meta">
+              <ul className="evidence-graph__legend" aria-label="Условные обозначения">
+                <li>
+                  <span className="evidence-graph__account-key" aria-hidden="true" />
+                  Счёт
+                </li>
+                <li>
+                  <ArrowRight size={17} className="evidence-graph__transfer-key" aria-hidden="true" />
+                  Перевод
+                </li>
+                <li>
+                  <ArrowRight
+                    size={17}
+                    className="evidence-graph__chosen-key"
+                    strokeWidth={3}
+                    aria-hidden="true"
+                  />
+                  Выбранный перевод
+                </li>
+                {data.shared && (
+                  <li>
+                    <span className="evidence-graph__shared-key" aria-hidden="true" />
+                    {data.shared.kind === 'device' ? 'Общее устройство' : 'Общий IP-адрес'}
+                  </li>
+                )}
+                {data.shared?.kind === 'ip' && (
+                  <li>
+                    <span
+                      className="evidence-graph__shared-key evidence-graph__shared-key--recipient"
+                      aria-hidden="true"
+                    />
+                    Общий счёт получателя
+                  </li>
+                )}
+              </ul>
+            </div>
+            {data.shared && (
+              <p className="evidence-graph__artifact">
+                <span>{data.shared.kind === 'device' ? 'Устройство' : 'IP-адрес'}</span>
+                <strong>{data.shared.value}</strong>
+              </p>
+            )}
+            <details className="evidence-graph__help">
+              <summary>Управление с клавиатуры</summary>
+              <p id={helpId}>
+                Используйте стрелки для перемещения, <kbd>+</kbd> и <kbd>-</kbd> для масштаба,{' '}
+                <kbd>Home</kbd> для показа всего графа. Перевод можно выбрать в списке.
+              </p>
+            </details>
           </div>
-          {data.shared && (
-            <p className="evidence-graph__artifact">
-              <span>{data.shared.kind === 'device' ? 'Устройство' : 'IP-адрес'}</span>
-              <strong>{data.shared.value}</strong>
-            </p>
-          )}
-          <div className="evidence-graph__operation">
+          <section className="evidence-graph__operation" aria-label="Сведения о переводе">
             <label>
               <span>Перевод на графе</span>
               <Select
                 value={selectedTransfer?.id ?? ''}
-                onChange={(event) => onSelect(event.target.value)}
+                onChange={(event) => {
+                  if (!event.target.value && focused) showAll()
+                  onSelect(event.target.value)
+                }}
               >
                 <option value="">Не выбран</option>
-                {transfers.map((transfer) => (
-                  <option value={transfer.id} key={transfer.id}>
-                    {`${transfer.id} · ${transfer.from} → ${transfer.to} · ${amount(transfer.amount_minor, transfer.currency)}`}
-                  </option>
-                ))}
+                {options}
               </Select>
             </label>
-            <p className="evidence-graph__help muted small" id={helpId}>
-              Перевод можно выбрать в списке. В области графа используйте стрелки для перемещения,{' '}
-              <kbd>+</kbd> и <kbd>-</kbd> для масштаба, <kbd>Home</kbd> для показа всего графа.
-            </p>
-          </div>
-        </>
+            {selectedTransfer ? (
+              <dl className="evidence-graph__details">
+                <div className="evidence-graph__amount">
+                  <dt>Сумма перевода</dt>
+                  <dd>{amount(selectedTransfer.amount_minor, selectedTransfer.currency)}</dd>
+                </div>
+                <div className="evidence-graph__time">
+                  <dt>Время операции</dt>
+                  <dd>{operationTime(selectedTransfer.occurred_at)}</dd>
+                </div>
+                <div className="evidence-graph__sender">
+                  <dt>
+                    Отправитель <ArrowRight size={16} aria-hidden="true" />
+                  </dt>
+                  <dd>
+                    {selectedTransfer.from}
+                    <small>{selectedTransfer.from_client}</small>
+                  </dd>
+                </div>
+                <div>
+                  <dt>Получатель</dt>
+                  <dd>
+                    {selectedTransfer.to}
+                    <small>{selectedTransfer.to_client}</small>
+                  </dd>
+                </div>
+                <div>
+                  <dt>Устройство</dt>
+                  <dd>{selectedTransfer.device || 'Не указано'}</dd>
+                </div>
+                <div>
+                  <dt>IP-адрес</dt>
+                  <dd>{selectedTransfer.ip || 'Не указан'}</dd>
+                </div>
+              </dl>
+            ) : (
+              <p className="muted small">Выберите перевод на графе или в списке.</p>
+            )}
+          </section>
+        </div>
       )}
     </section>
   )

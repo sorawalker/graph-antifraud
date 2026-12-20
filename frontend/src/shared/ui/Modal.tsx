@@ -19,6 +19,11 @@ export function Modal({
   useLayoutEffect(() => {
     const dialog = ref.current!
     dialog.showModal()
+    dialog
+      .querySelector<HTMLElement>(
+        'form :is(input:not([type=hidden],[type=checkbox],[readonly]), select, textarea):enabled',
+      )
+      ?.focus({ preventScroll: true })
     // Close before React removes the dialog so the browser can restore focus.
     return () => dialog.close()
   }, [])

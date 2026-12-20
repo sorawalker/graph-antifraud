@@ -8,7 +8,7 @@
 
 .audit-action {
   font-weight: 650;
-  overflow-wrap: normal;
+  overflow-wrap: anywhere;
 }
 
 .audit-detail {
@@ -25,4 +25,21 @@
   flex: 1;
   min-width: min(100%, 16rem);
   max-width: 26rem;
+}
+.audit-toolbar nav {
+  margin-inline-start: auto;
+}
+@container (width > 42rem) {
+  .audit-table {
+    table-layout: fixed;
+  }
+  .audit-table th:first-child {
+    width: 10rem;
+  }
+  .audit-table th:nth-child(2) {
+    width: 17%;
+  }
+  .audit-table th:nth-child(3) {
+    width: 26%;
+  }
 }

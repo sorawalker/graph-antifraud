@@ -1,6 +1,6 @@
 .author {
-  --inset: clamp(24px, 3.2vw, 48px);
-  max-width: 64rem;
+  --inset: clamp(20px, 2.4vw, 32px);
+  max-width: 55rem;
   container-type: inline-size;
   color: var(--muted);
   line-height: 1.65;
@@ -10,36 +10,24 @@
   display: flex;
   align-items: center;
   gap: var(--space-6);
-  position: relative;
-  overflow: hidden;
   padding: var(--inset);
-  padding-right: 29%;
-  background: var(--brand-soft);
-  border-radius: var(--radius-panel) var(--radius-panel) 0 0;
-}
-.author-network {
-  position: absolute;
-  right: 0;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 29%;
-  color: var(--brand);
+  border-bottom: 1px solid var(--line);
 }
 .author-initials {
   display: grid;
   place-items: center;
   flex: none;
-  border-radius: 50%;
-  width: 5rem;
-  height: 5rem;
+  border-radius: var(--radius-panel);
+  width: 3.5rem;
+  height: 3.5rem;
   background: var(--brand);
   color: var(--surface);
-  font-size: 1.75rem;
-  font-weight: 800;
+  font-size: 1.5rem;
+  font-weight: 700;
 }
 .author-profile h2 {
   color: var(--ink);
-  font-size: clamp(1.25rem, 2.8cqi, 1.75rem);
+  font-size: clamp(1.25rem, 2.8cqi, 1.5rem);
   letter-spacing: -0.035em;
 }
 .author-profile p {
@@ -90,12 +78,6 @@
   overflow-wrap: anywhere;
 }
 @container (max-width: 46rem) {
-  .author-profile {
-    padding-right: var(--inset);
-  }
-  .author-network {
-    display: none;
-  }
   .author-details {
     grid-template-columns: 1fr 1fr;
   }
@@ -113,13 +95,6 @@
     width: 4rem;
     height: 4rem;
     font-size: 1.375rem;
-  }
-  .author-network {
-    display: block;
-    width: 48%;
-    top: 0;
-    transform: none;
-    max-height: 6rem;
   }
   .author-details {
     grid-template-columns: 1fr;

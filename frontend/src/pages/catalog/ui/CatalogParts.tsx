@@ -1,44 +1,73 @@
-import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { Copy } from 'lucide-react'
+import type { Version } from '@/shared/api'
+import { date, num } from '@/shared/lib'
+import { notify } from '@/shared/ui'
 
-export function CatalogPager({
-  page,
-  count,
-  size,
-  onPage,
+export function VersionIdentifiers({
+  version,
+  includeMetadata,
 }: {
-  page: number
-  count: number
-  size: number
-  onPage: (page: number) => void
+  version: Version
+  includeMetadata?: boolean
 }) {
-  const pages = Math.ceil(count / size)
-  if (pages <= 1) return null
+  const values = [
+    ['SHA-256', version.sha256],
+    ['Идентификатор версии', version.id],
+    ['Идентификатор серии', version.series],
+  ]
+  if (version.duplicate_of) values.push(['Версия, которую дублирует запись', version.duplicate_of])
   return (
-    <nav className="row" aria-label="Страницы таблицы">
-      <button
-        type="button"
-        className="compact icon-only"
-        disabled={page === 0}
-        onClick={() => onPage(page - 1)}
-        aria-label="Предыдущая страница"
-        title="Предыдущая страница"
-      >
-        <ChevronLeft size={16} aria-hidden="true" />
-      </button>
-      <span className="small" role="status">
-        {page + 1} из {pages}
-      </span>
-      <button
-        type="button"
-        className="compact icon-only"
-        disabled={page + 1 >= pages}
-        onClick={() => onPage(page + 1)}
-        aria-label="Следующая страница"
-        title="Следующая страница"
-      >
-        <ChevronRight size={16} aria-hidden="true" />
-      </button>
-    </nav>
+    <details className="catalog-code-details">
+      <summary>{includeMetadata ? 'Сведения о версии' : 'Идентификаторы'}</summary>
+      <dl className="catalog-identifiers">
+        {includeMetadata && (
+          <>
+            <div>
+              <dt>Создано</dt>
+              <dd>{date(version.created_at)}</dd>
+            </div>
+            <div>
+              <dt>Изменено</dt>
+              <dd>{date(version.modified_at)}</dd>
+            </div>
+            <div>
+              <dt>Размер файла</dt>
+              <dd>
+                {num(version.bytes)} байт · Gzip {num(version.compressed_bytes)} байт
+              </dd>
+            </div>
+            <div>
+              <dt>Импорт</dt>
+              <dd>{num(version.import_us / 1000, 2)} мс</dd>
+            </div>
+          </>
+        )}
+        {values.map(([label, value]) => (
+          <div key={label}>
+            <dt>{label}</dt>
+            <dd className="catalog-code">
+              <code className="mono">{value}</code>
+              <button
+                className="compact ghost icon-only"
+                type="button"
+                title={`Копировать: ${label}`}
+                aria-label={`Копировать: ${label}`}
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(value)
+                    notify('Скопировано')
+                  } catch {
+                    notify('Не удалось скопировать. Выделите значение вручную.')
+                  }
+                }}
+              >
+                <Copy size={15} aria-hidden="true" />
+              </button>
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </details>
   )
 }
 

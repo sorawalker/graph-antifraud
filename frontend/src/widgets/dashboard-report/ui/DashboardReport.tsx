@@ -2,48 +2,16 @@ import { type ReactNode, useState } from 'react'
 import { Download, RefreshCw } from 'lucide-react'
 import { ImportDatasetLink } from '@/features/manage-dataset'
 import { type Dashboard, download, exportDashboardFile } from '@/shared/api'
-import { date, bytes, num } from '@/shared/lib'
+import { date, num } from '@/shared/lib'
 import { Empty, Notice } from '@/shared/ui'
 import { BreakdownChart, HistoryChart } from './Charts'
 import './dashboard-report.css'
 
-function OverviewStats({ data: d }: { data: Dashboard }) {
-  const r = d.report
-  return (
-    <section className="stats panel" aria-label="Сводные показатели">
-      <a className="stat" href="#/signals">
-        <span>Сигналы</span>
-        <strong>{num(d.alerts)}</strong>
-        <p>Подтверждено · {num(d.confirmed)}</p>
-      </a>
-      <a className="stat" href="#/catalog">
-        <span>Наборы данных</span>
-        <strong>{num(r.objects)}</strong>
-        <p>Исходники · {bytes(r.bytes)}</p>
-      </a>
-      <a className="stat" href="#/ecology">
-        <span>Операции</span>
-        <strong>{num(r.quality.total)}</strong>
-        <p>Прошли проверку · {num(r.quality.valid)}</p>
-      </a>
-      <a className="stat score-stat" href="#/ecology">
-        <span>Экоиндекс</span>
-        {r.score === null ? (
-          <strong className="unrated">Нет оценки</strong>
-        ) : (
-          <strong>
-            {num(r.score, 1)} <small>из 100</small>
-          </strong>
-        )}
-        <p>Состав индекса</p>
-      </a>
-    </section>
-  )
-}
-
 type DashboardReportProps = {
   data: Dashboard
   loading: boolean
+  error: unknown
+  summary: ReactNode
   refresh: () => void
   editable: boolean
   actions?: ReactNode
@@ -54,6 +22,8 @@ type DashboardReportProps = {
 export function DashboardReport({
   data,
   loading,
+  error,
+  summary,
   refresh,
   editable,
   actions,
@@ -61,12 +31,16 @@ export function DashboardReport({
   children,
 }: DashboardReportProps) {
   const [problem, setProblem] = useState<unknown>(null)
+  const [downloading, setDownloading] = useState(false)
   async function save() {
+    setDownloading(true)
     setProblem(null)
     try {
       download(await exportDashboardFile(), 'ecology.json')
     } catch (e) {
       setProblem(e)
+    } finally {
+      setDownloading(false)
     }
   }
   const r = data.report
@@ -83,19 +57,20 @@ export function DashboardReport({
           >
             <RefreshCw className={loading ? 'spin' : ''} size={16} />
           </button>
-          <span>На {date(data.at)}</span>
+          <span>Данные на {date(data.at)}</span>
         </div>
         <div className="row">
           {actions ?? (
-            <button className="primary" onClick={save}>
+            <button className="primary" onClick={save} disabled={downloading}>
               <Download size={17} />
-              Скачать отчёт
+              {downloading ? 'Загрузка…' : 'Скачать отчёт'}
             </button>
           )}
         </div>
       </div>
+      <Notice error={error} retry={refresh} />
       <Notice error={problem} />
-      <OverviewStats data={data} />
+      {summary}
       {!r.objects ? (
         <section className="panel">
           <Empty title="Каталог пока пуст">

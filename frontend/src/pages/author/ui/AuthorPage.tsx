@@ -25,24 +25,6 @@ export default function AuthorPage() {
   return (
     <article className="author panel">
       <header className="author-profile">
-        <svg className="author-network" viewBox="0 0 300 200" fill="none" aria-hidden="true">
-          <g stroke="currentColor" opacity=".26" strokeWidth="1.5">
-            <path d="M8 16 79 65 139 -10 M79 65 36 142 122 174 163 112 245 161 310 136 M122 174 174 218 M245 161 272 213 M163 112 151 29 229 49 292 -8 M229 49 310 81 M245 161 297 109 229 49" />
-            <path d="M36 142 8 209 M151 29 79 65 M163 112 36 142" strokeDasharray="4 5" />
-          </g>
-          <g fill="currentColor" opacity=".45">
-            <circle cx="36" cy="142" r="4" />
-            <circle cx="122" cy="174" r="5" />
-            <circle cx="151" cy="29" r="5" />
-            <circle cx="245" cy="161" r="5" />
-          </g>
-          <path d="M79 65 229 49 163 112Z" stroke="currentColor" strokeWidth="2.5" />
-          <g stroke="currentColor" strokeWidth="3" fill="var(--surface)">
-            <circle cx="79" cy="65" r="8" />
-            <circle cx="163" cy="112" r="8" />
-            <circle cx="229" cy="49" r="9" fill="var(--green)" stroke="var(--surface)" />
-          </g>
-        </svg>
         <span className="author-initials" aria-hidden="true">
           {initials}
         </span>

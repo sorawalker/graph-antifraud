@@ -3,11 +3,60 @@ import { signalCount } from '@/entities/alert'
 import { RunStatus } from '@/entities/analysis-run'
 import { ImportDatasetLink } from '@/features/manage-dataset'
 import { StartAnalysisLink } from '@/features/start-analysis'
-import { type Run, type User, useGetDashboard, useListRuns } from '@/shared/api'
-import { date } from '@/shared/lib'
+import { type Dashboard, type Run, type User, useGetDashboard, useListRuns } from '@/shared/api'
+import { bytes, date, num } from '@/shared/lib'
 import { Empty, Loading, Notice } from '@/shared/ui'
 import { DashboardReport } from '@/widgets/dashboard-report'
 import './overview.css'
+
+function OverviewSummary({ data }: { data: Dashboard }) {
+  const { report } = data
+  return (
+    <section className="overview-summary" aria-label="Сводные показатели">
+      <article className="overview-signals pad">
+        <h2>Сигналы по переводам</h2>
+        <strong className="overview-total">{num(data.alerts)}</strong>
+        <div className="spread">
+          <span>
+            Подтверждено · <b>{num(data.confirmed)}</b>
+          </span>
+          <a href="#/signals">
+            Открыть сигналы <ArrowRight size={16} aria-hidden="true" />
+          </a>
+        </div>
+      </article>
+      <dl className="panel pad overview-ledger" aria-label="Данные для анализа">
+        <div>
+          <dt>
+            <a href="#/catalog">Наборы в каталоге</a>
+          </dt>
+          <dd>
+            <strong>{num(report.objects)}</strong>
+            <small>{bytes(report.bytes)} исходников</small>
+          </dd>
+        </div>
+        <div>
+          <dt>
+            <a href="#/ecology">Операции</a>
+          </dt>
+          <dd>
+            <strong>{num(report.quality.total)}</strong>
+            <small>{num(report.quality.valid)} прошли проверку</small>
+          </dd>
+        </div>
+        <div>
+          <dt>
+            <a href="#/ecology">Экоиндекс</a>
+          </dt>
+          <dd>
+            <strong>{report.score === null ? 'Нет оценки' : num(report.score, 1)}</strong>
+            {report.score !== null && <small>из 100</small>}
+          </dd>
+        </div>
+      </dl>
+    </section>
+  )
+}
 
 function RecentRuns({ data, error }: { data?: Run[]; error: unknown }) {
   if (error) return <Notice error={error} />
@@ -87,7 +136,7 @@ export default function OverviewPage({ user }: { user: User }) {
     void refetch()
     void runs.refetch()
   }
-  if (error) return <Notice error={error} retry={refresh} />
+  if (!data && error) return <Notice error={error} retry={refresh} />
   if (!data) return <Loading variant="dashboard">Загружаем обзор…</Loading>
   const editable = user.role !== 'auditor'
   return (
@@ -104,6 +153,8 @@ export default function OverviewPage({ user }: { user: User }) {
           </>
         ) : undefined
       }
+      summary={<OverviewSummary data={data} />}
+      error={error}
       beforeCharts={<RecentRuns data={runs.data} error={runs.error} />}
     />
   )

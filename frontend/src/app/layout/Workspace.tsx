@@ -85,7 +85,9 @@ export function Workspace({ user, logout, refreshUser }: WorkspaceProps) {
           {items.map((item, i) => (
             <div key={item.path} className={item.path === 'author' ? 'author-nav' : ''}>
               {item.group !== items[i - 1]?.group && item.path !== 'author' && (
-                <div className="nav-section">{item.group}</div>
+                <div className="nav-section" aria-hidden="true">
+                  {item.group}
+                </div>
               )}
               <a
                 onClick={() => {
@@ -97,7 +99,7 @@ export function Workspace({ user, logout, refreshUser }: WorkspaceProps) {
                 href={'#/' + item.path}
                 aria-current={page === item.path ? 'page' : undefined}
               >
-                <item.icon size={19} strokeWidth={1.85} />
+                <item.icon size={17} strokeWidth={1.75} aria-hidden="true" />
                 {item.name}
               </a>
             </div>

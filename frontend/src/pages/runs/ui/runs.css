@@ -13,10 +13,12 @@
 }
 
 @container (width > 42rem) {
-  .run-table td:nth-child(1),
+  .run-table td:nth-child(1) {
+    width: 28%;
+  }
   .run-table td:nth-child(3),
   .run-table td:nth-child(4) {
-    width: 21%;
+    width: 22%;
   }
 }
 
@@ -44,5 +46,23 @@
 @media (max-width: 960px), (pointer: coarse) {
   .run-table td > a {
     min-height: 44px;
+  }
+}
+@container (width > 42rem) {
+  .run-table :is(td, th):last-child {
+    text-align: right;
+  }
+}
+.run-controls label:first-child {
+  width: min(100%, 14rem);
+}
+.run-controls {
+  max-width: 100%;
+  flex: 1 1 38rem;
+  justify-content: flex-end;
+}
+@media (max-width: 60rem) {
+  .run-controls {
+    justify-content: flex-start;
   }
 }

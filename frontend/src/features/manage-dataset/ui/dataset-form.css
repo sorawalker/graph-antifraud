@@ -12,6 +12,9 @@
 .catalog-fieldset input[readonly] {
   background: var(--bg);
 }
+.catalog-fieldset [aria-invalid='true'] {
+  border-color: var(--red);
+}
 .catalog-warning {
   background: var(--bg);
   padding: var(--space-2) var(--space-3);

@@ -27,7 +27,7 @@ export function ImportDialog({
   async function submitImport(values: FormData) {
     const name = field(values, 'name')
     const department = field(values, 'department')
-    if (!department) throw new CatalogInputError('Укажите подразделение')
+    if (!department) throw new CatalogInputError('Укажите подразделение', 'department')
     let file = values.get('file')
     if (source === 'file') {
       if (
@@ -36,7 +36,7 @@ export function ImportDialog({
         !file.size ||
         file.size > 5 * 1024 * 1024
       ) {
-        throw new CatalogInputError('Выберите непустой CSV или JSON объёмом до 5 МБ')
+        throw new CatalogInputError('Выберите непустой CSV или JSON объёмом до 5 МБ', 'file')
       }
     } else {
       const format = field(values, 'format') as FileFormat

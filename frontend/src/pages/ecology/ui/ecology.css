@@ -95,3 +95,71 @@
     justify-content: flex-start;
   }
 }
+
+.ecology-summary {
+  display: grid;
+  grid-template-columns: minmax(12rem, 0.75fr) minmax(0, 1.25fr);
+  overflow: clip;
+}
+
+.ecology-summary > div {
+  background: var(--brand-soft);
+  color: var(--brand-hover);
+  display: grid;
+  align-content: center;
+  gap: var(--space-2);
+}
+
+.ecology-score {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.ecology-score strong {
+  font-size: 2.5rem;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+
+.ecology-score .ecology-unrated {
+  font-size: 1.625rem;
+}
+
+.ecology-summary dl,
+.ecology-summary dd {
+  margin: 0;
+}
+
+.ecology-summary dl > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  padding-block: var(--space-2);
+}
+
+.ecology-summary dl > div + div {
+  border-top: 1px solid var(--line);
+}
+
+.ecology-summary dd {
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 40rem) {
+  .ecology-summary {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.ecology-scope {
+  grid-column: 1 / -1;
+  padding: var(--space-3) var(--panel-pad);
+  border-top: 1px solid var(--line);
+  gap: var(--space-2) var(--space-6);
+  color: var(--muted);
+  font-size: 0.8125rem;
+}

@@ -48,17 +48,19 @@ export function TransferDialog({
             device: field(values, 'device'),
             ip: field(values, 'ip'),
           }
-    if (
-      input &&
-      (!/^[A-Za-z0-9._-]{1,96}$/.test(input.id) ||
-        !input.from ||
-        !input.to ||
-        !input.from_client ||
-        !input.to_client ||
+    if (input) {
+      if (!/^[A-Za-z0-9._-]{1,96}$/.test(input.id))
+        throw new CatalogInputError(
+          'Используйте буквы латиницы, цифры, точку, дефис или подчёркивание',
+          'id',
+        )
+      const missing = (['from', 'to', 'from_client', 'to_client'] as const).find((key) => !input[key])
+      if (missing) throw new CatalogInputError('Заполните обязательное поле', missing)
+      if (
         !/T.+(?:Z|[+-]\d{2}:\d{2})$/i.test(input.occurred_at) ||
-        !Number.isFinite(Date.parse(input.occurred_at)))
-    ) {
-      throw new CatalogInputError('Проверьте обязательные поля, сумму и время с часовым поясом')
+        !Number.isFinite(Date.parse(input.occurred_at))
+      )
+        throw new CatalogInputError('Укажите дату и время с часовым поясом', 'occurred_at')
     }
     const result = input
       ? transfer

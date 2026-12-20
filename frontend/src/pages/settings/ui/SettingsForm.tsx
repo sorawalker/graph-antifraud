@@ -62,8 +62,7 @@ export function SettingsForm({
           <div>
             <h2>Сроки по категориям</h2>
             <p className="muted small section-description">
-              Архивация выполняется автоматически после периода без обращений. Срок хранения
-              отсчитывается с создания версии. Удаление выполняет администратор.
+              Срок хранения должен быть не короче срока до архивации.
             </p>
           </div>
           <div className="settings-rules">
@@ -72,9 +71,11 @@ export function SettingsForm({
                 <legend>{categories[row.id]}</legend>
                 <label>
                   До архивации, дней
+                  <small id={row.id + '-archive-help'}>Без обращений к версии. Автоматически.</small>
                   <input
                     type="number"
                     name={`${row.id}-archive`}
+                    aria-describedby={row.id + '-archive-help'}
                     aria-label={`${categories[row.id]}, до архивации, дней`}
                     min="1"
                     max="36500"
@@ -84,9 +85,11 @@ export function SettingsForm({
                 </label>
                 <label>
                   Срок хранения, дней
+                  <small id={row.id + '-delete-help'}>С создания версии. Удаляет администратор.</small>
                   <input
                     type="number"
                     name={`${row.id}-delete`}
+                    aria-describedby={row.id + '-delete-help'}
                     aria-label={`${categories[row.id]}, срок хранения, дней`}
                     min="1"
                     max="36500"

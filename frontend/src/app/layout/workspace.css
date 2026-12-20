@@ -1,5 +1,5 @@
 .workspace {
-  --nav: 250px;
+  --nav: 224px;
   min-height: 100dvh;
 }
 .skip {
@@ -21,13 +21,18 @@
   z-index: 6;
   display: flex;
   flex-direction: column;
-  background: var(--surface);
-  border-right: 1px solid var(--line);
-  padding: max(24px, env(safe-area-inset-top)) 16px env(safe-area-inset-bottom);
+  --ink: var(--nav-ink);
+  --muted: var(--nav-muted);
+  --brand: var(--nav-active);
+  --brand-soft: var(--nav-hover);
+  --focus: var(--nav-active);
+  color: var(--ink);
+  background: var(--nav-bg);
+  border-right: 1px solid var(--nav-hover);
+  padding: max(18px, env(safe-area-inset-top)) 10px env(safe-area-inset-bottom);
 }
 .sidebar .brand {
-  margin-left: 7px;
-  font-size: 19px;
+  margin: 0 10px var(--space-2);
   gap: 10px;
 }
 .sidebar nav {
@@ -40,35 +45,36 @@
   flex: 1;
 }
 .nav-section {
-  padding: var(--space-6) var(--space-3) var(--space-2);
+  padding: var(--space-4) var(--space-3) var(--space-2);
   color: var(--muted);
-  font-weight: 650;
+  font-weight: 500;
   font-size: 0.75rem;
 }
 .sidebar nav a {
   position: relative;
-  padding: 10px var(--space-3);
-  min-height: 44px;
-  margin: 2px 0;
+  padding: 8px var(--space-3);
+  min-height: 37px;
+  margin: 1px 0;
   color: var(--ink);
   border-radius: var(--radius-control);
   display: flex;
   align-items: center;
   gap: 12px;
-  font-weight: 620;
+  font-weight: 450;
   font-size: 0.875rem;
 }
 .sidebar nav a:focus-visible {
   outline-offset: -2px;
 }
 .sidebar nav a:hover {
-  background: var(--bg);
+  background: var(--nav-hover);
   text-decoration: none;
 }
 .sidebar nav a[aria-current] {
-  background: var(--brand-soft);
-  color: var(--brand);
-  font-weight: 760;
+  --focus: var(--nav-bg);
+  background: var(--nav-active);
+  color: var(--nav-bg);
+  font-weight: 600;
 }
 .sidebar nav a[aria-current] svg {
   stroke-width: 2.2;
@@ -89,15 +95,17 @@
 }
 .sidebar .theme-toggle {
   justify-content: flex-start;
+  padding-inline: 14px;
+  font-weight: 450;
   gap: var(--space-3);
-  min-height: 44px;
+  min-height: 37px;
   margin-block: var(--space-1) var(--space-2);
 }
 .profile {
   display: flex;
   align-items: center;
-  padding: 18px 3px;
-  border-top: 1px solid var(--line);
+  padding: 14px 6px;
+  border-top: 1px solid var(--nav-hover);
   gap: 10px;
 }
 .avatar {
@@ -108,9 +116,9 @@
   height: 36px;
   background: var(--brand-soft);
   font-size: 15px;
-  color: var(--brand-hover);
+  color: var(--nav-active);
   border-radius: 50%;
-  font-weight: 770;
+  font-weight: 600;
 }
 .profile-text {
   min-width: 0;
@@ -134,8 +142,8 @@
   outline-offset: -3px;
 }
 .content {
-  padding: 28px clamp(24px, 2.5vw, 48px) 48px;
-  max-width: 1600px;
+  padding: var(--space-5) clamp(20px, 2vw, 36px) 48px;
+  max-width: 1800px;
   margin: 0 auto;
 }
 .page-heading {
@@ -143,7 +151,7 @@
   gap: 12px;
   align-items: center;
   min-height: 44px;
-  margin-bottom: var(--space-5);
+  margin-bottom: var(--space-4);
 }
 .page-heading + .stack,
 .page-heading + div {
@@ -158,10 +166,7 @@ button.mobile {
 }
 @media (min-width: 961px) and (max-width: 1210px) {
   .workspace {
-    --nav: 228px;
-  }
-  .sidebar {
-    padding-inline: 10px;
+    --nav: 208px;
   }
 }
 @media (max-width: 960px) {
@@ -187,7 +192,7 @@ button.mobile {
     position: fixed;
     inset: 0;
     z-index: 5;
-    background: #0d1d3c66;
+    background: var(--veil);
   }
   body:has(.menu-open) {
     overflow: hidden;
@@ -223,5 +228,11 @@ button.mobile {
   .sidebar nav {
     flex: 1 0 auto;
     overflow: visible;
+  }
+}
+@media (max-width: 960px), (pointer: coarse) {
+  .sidebar nav a,
+  .sidebar .theme-toggle {
+    min-height: 44px;
   }
 }

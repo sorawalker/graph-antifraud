@@ -1,4 +1,3 @@
-import { CheckCircle2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
 export function notify(text: string) {
@@ -20,14 +19,5 @@ export function Toast() {
       clearTimeout(timer)
     }
   }, [])
-  return (
-    <div aria-live="polite">
-      {text && (
-        <div className="toast">
-          <CheckCircle2 size={20} />
-          {text}
-        </div>
-      )}
-    </div>
-  )
+  return <div aria-live="polite">{text && <div className="toast">{text}</div>}</div>
 }

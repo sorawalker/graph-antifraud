@@ -2,12 +2,12 @@ import { useMemo, useState } from 'react'
 import { Search } from 'lucide-react'
 import { useListVersions, type User, type Version } from '@/shared/api'
 import { bytes, date, num } from '@/shared/lib'
-import { Select, Empty, Loading, Notice } from '@/shared/ui'
+import { Pager, Select, Empty, Loading, Notice } from '@/shared/ui'
 import { categories, kinds } from '@/entities/dataset'
 import { ImportDatasetLink, ImportDialog } from '@/features/manage-dataset'
 import { catalogRows, defaultFilters } from '../model/catalogRows'
 import { CatalogDetail } from './CatalogDetail'
-import { CatalogPager, openVersion, VersionRef } from './CatalogParts'
+import { openVersion, VersionIdentifiers, VersionRef } from './CatalogParts'
 import './catalog.css'
 
 function Inventory({ versions, mayEdit }: { versions: Version[]; mayEdit: boolean }) {
@@ -16,6 +16,15 @@ function Inventory({ versions, mayEdit }: { versions: Version[]; mayEdit: boolea
   const filtered = useMemo(() => catalogRows(versions, filters), [versions, filters])
   const size = 25
   const currentPage = Math.min(page, Math.max(0, Math.ceil(filtered.length / size) - 1))
+
+  const extraFilters = Object.entries(filters).filter(
+    ([key, value]) => !['query', 'format', 'status', 'sort'].includes(key) && value !== '',
+  ).length
+
+  function reset() {
+    setFilters(defaultFilters)
+    setPage(0)
+  }
 
   function change(key: keyof typeof defaultFilters, value: string) {
     setFilters((current) => ({ ...current, [key]: value }))
@@ -71,7 +80,7 @@ function Inventory({ versions, mayEdit }: { versions: Version[]; mayEdit: boolea
           </label>
         </div>
         <details className="catalog-filter-details">
-          <summary>Дополнительные фильтры</summary>
+          <summary>Дополнительные фильтры{extraFilters > 0 && ` · ${num(extraFilters)}`}</summary>
           <div className="catalog-filters">
             <label>
               Категория
@@ -161,14 +170,7 @@ function Inventory({ versions, mayEdit }: { versions: Version[]; mayEdit: boolea
               filters[key as keyof typeof defaultFilters] !==
               defaultFilters[key as keyof typeof defaultFilters],
           ) && (
-            <button
-              type="button"
-              className="compact ghost"
-              onClick={() => {
-                setFilters(defaultFilters)
-                setPage(0)
-              }}
-            >
+            <button type="button" className="compact ghost" onClick={reset}>
               Сбросить фильтры
             </button>
           )}
@@ -194,13 +196,13 @@ function Inventory({ versions, mayEdit }: { versions: Version[]; mayEdit: boolea
                     Категория и владелец
                   </th>
                   <th scope="col" role="columnheader">
-                    Даты
+                    Последнее обращение
                   </th>
                   <th scope="col" role="columnheader">
                     Политика хранения
                   </th>
                   <th scope="col" role="columnheader">
-                    Идентификаторы
+                    Статус
                   </th>
                 </tr>
               </thead>
@@ -214,10 +216,7 @@ function Inventory({ versions, mayEdit }: { versions: Version[]; mayEdit: boolea
                       <small className="muted">
                         Версия {num(v.revision)} · {kinds[v.kind]}
                       </small>
-                      <span className={v.archived_at ? 'tag warn' : 'tag good'}>
-                        {v.archived_at ? 'В архиве' : 'В работе'}
-                      </span>
-                      {v.archived_at && <small>Архивировано {date(v.archived_at)}</small>}
+                      <VersionIdentifiers version={v} includeMetadata />
                       {v.duplicate_of && (
                         <small>
                           <VersionRef id={v.duplicate_of}>Полный дубликат</VersionRef>
@@ -225,62 +224,28 @@ function Inventory({ versions, mayEdit }: { versions: Version[]; mayEdit: boolea
                       )}
                     </td>
                     <td role="cell" data-label="Файл и проверка">
-                      <span className="tag">{v.format.toUpperCase()}</span>
-                      <small>{num(v.bytes)} байт</small>
-                      <small className="muted">Gzip {num(v.compressed_bytes)} байт</small>
+                      <span className="tag">{v.format.toUpperCase()}</span> {bytes(v.bytes)}
                       <small>
                         {num(v.quality.valid)} из {num(v.quality.total)} строк корректны
                       </small>
-                      <small className="muted">Импорт за {num(v.import_us / 1000, 2)} мс</small>
                     </td>
                     <td role="cell" data-label="Категория и владелец">
                       {categories[v.category]}
                       <small>{v.department}</small>
                       <small className="muted">Владелец {v.owner}</small>
                     </td>
-                    <td role="cell" data-label="Даты">
-                      <dl className="catalog-cell-facts">
-                        <div>
-                          <dt>Последнее обращение</dt>
-                          <dd>{date(v.accessed_at)}</dd>
-                        </div>
-                        <div>
-                          <dt>Создано</dt>
-                          <dd>{date(v.created_at)}</dd>
-                        </div>
-                        <div>
-                          <dt>Изменено</dt>
-                          <dd>{date(v.modified_at)}</dd>
-                        </div>
-                      </dl>
+                    <td role="cell" data-label="Последнее обращение">
+                      {date(v.accessed_at)}
                     </td>
                     <td role="cell" data-label="Политика хранения">
-                      <dl className="catalog-cell-facts">
-                        <div>
-                          <dt>До архива</dt>
-                          <dd>{num(v.archive_days)} дн.</dd>
-                        </div>
-                        <div>
-                          <dt>До рассмотрения удаления</dt>
-                          <dd>{num(v.delete_days)} дн.</dd>
-                        </div>
-                      </dl>
+                      <small>Архив через {num(v.archive_days)} дн. без обращений</small>
+                      <small className="muted">Срок хранения {num(v.delete_days)} дн.</small>
                     </td>
-                    <td className="record-wide" role="cell" data-label="Идентификаторы">
-                      <dl className="catalog-cell-facts">
-                        <div>
-                          <dt>SHA-256</dt>
-                          <dd className="mono">{v.sha256}</dd>
-                        </div>
-                        <div>
-                          <dt>Версия</dt>
-                          <dd className="mono">{v.id}</dd>
-                        </div>
-                        <div>
-                          <dt>Серия</dt>
-                          <dd className="mono">{v.series}</dd>
-                        </div>
-                      </dl>
+                    <td role="cell" data-label="Статус">
+                      <span className={v.archived_at ? 'tag warn' : 'tag good'}>
+                        {v.archived_at ? 'В архиве' : 'В работе'}
+                      </span>
+                      {v.archived_at && <small>{date(v.archived_at)}</small>}
                     </td>
                   </tr>
                 ))}
@@ -289,7 +254,7 @@ function Inventory({ versions, mayEdit }: { versions: Version[]; mayEdit: boolea
           </div>
           {filtered.length > size && (
             <div className="pad">
-              <CatalogPager page={currentPage} count={filtered.length} size={size} onPage={setPage} />
+              <Pager page={currentPage} count={filtered.length} size={size} onPage={setPage} />
             </div>
           )}
         </>
@@ -319,7 +284,9 @@ function CatalogList({ user, importing }: { user: User; importing: boolean }) {
       {versions.isFetching && !versions.data ? (
         <Loading>Загружаем версии наборов…</Loading>
       ) : (
-        <Inventory versions={versions.data ?? []} mayEdit={mayEdit} />
+        (versions.data || !versions.error) && (
+          <Inventory versions={versions.data ?? []} mayEdit={mayEdit} />
+        )
       )}
       {importing &&
         (mayEdit ? (

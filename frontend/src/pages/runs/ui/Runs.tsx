@@ -1,5 +1,5 @@
 import { memo, useMemo, useState } from 'react'
-import { ArrowUpRight, RefreshCw } from 'lucide-react'
+import { RefreshCw } from 'lucide-react'
 import { rules, signalCount } from '@/entities/alert'
 import { RunStatus, runStatusLabels } from '@/entities/analysis-run'
 import { StartAnalysis, StartAnalysisLink } from '@/features/start-analysis'
@@ -47,9 +47,7 @@ const Execution = memo(function Execution({ run: r }: { run: Run }) {
       </td>
       <td role="cell" data-label="Результат">
         {r.status === 'done' ? (
-          <a href={'#/signals?run=' + r.id}>
-            {signalCount(r.alert_count)} <ArrowUpRight size={15} aria-hidden="true" />
-          </a>
+          <a href={'#/signals?run=' + r.id}>{signalCount(r.alert_count)}</a>
         ) : (
           'Нет результата'
         )}
@@ -78,18 +76,36 @@ export default function Runs({
     },
   })
   const [filter, setFilter] = useState('')
-  const visible = useMemo(
-    () => (filter ? data?.filter((r) => r.status === filter) : data),
-    [data, filter],
-  )
+  const [query, setQuery] = useState('')
+  const visible = useMemo(() => {
+    const term = query.trim().toLocaleLowerCase('ru')
+    return data?.filter(
+      (run) =>
+        (!filter || run.status === filter) &&
+        (!term || [run.name, run.user].some((value) => value.toLocaleLowerCase('ru').includes(term))),
+    )
+  }, [data, filter, query])
   return (
     <section className="panel">
       <div className="spread pad run-toolbar">
         <div>
           <h2>История запусков</h2>
-          <p className="hint">Активные задания обновляются автоматически.</p>
+          {visible && (
+            <p role="status" className="hint">
+              Запусков в выборке · {num(visible.length)}
+            </p>
+          )}
         </div>
         <div className="row run-controls">
+          <label>
+            Поиск
+            <input
+              type="search"
+              placeholder="Набор или инициатор"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+            />
+          </label>
           <label>
             Статус запуска
             <Select value={filter} onChange={(e) => setFilter(e.target.value)}>
@@ -120,9 +136,16 @@ export default function Runs({
       ) : !visible ? (
         <Loading>Загружаем историю запусков…</Loading>
       ) : !visible.length ? (
-        <Empty title={filter ? 'Нет запусков с таким статусом' : 'Запусков пока нет'}>
-          {filter ? (
-            <p>Выберите «Все статусы», чтобы увидеть остальные запуски.</p>
+        <Empty title={filter || query ? 'Нет подходящих запусков' : 'Запусков пока нет'}>
+          {filter || query ? (
+            <button
+              onClick={() => {
+                setFilter('')
+                setQuery('')
+              }}
+            >
+              Сбросить фильтры
+            </button>
           ) : user.role !== 'auditor' ? (
             <p>Откройте «Новый анализ», чтобы выбрать набор данных и параметры проверки.</p>
           ) : (
@@ -168,6 +191,7 @@ export default function Runs({
           }}
           onCreated={() => {
             setFilter('')
+            setQuery('')
             void refetch()
           }}
         />
