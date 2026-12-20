@@ -13,15 +13,15 @@ import {
 import type { Role } from '@/entities/user'
 
 const pages = [
-  { path: 'overview', name: 'Обзор', icon: LayoutDashboard, group: 'Расследования' },
+  { path: 'overview', name: 'Обзор', icon: LayoutDashboard, group: '' },
   { path: 'catalog', name: 'Наборы данных', icon: Database, group: 'Расследования' },
   { path: 'runs', name: 'Анализ', icon: Workflow, group: 'Расследования' },
   { path: 'signals', name: 'Сигналы', icon: ShieldAlert, group: 'Расследования' },
-  { path: 'ecology', name: 'Экология данных', icon: ChartNoAxesCombined, group: 'Контроль' },
-  { path: 'audit', name: 'Журнал действий', icon: History, group: 'Контроль' },
-  { path: 'settings', name: 'Правила хранения', icon: Settings2, group: 'Управление' },
-  { path: 'backups', name: 'Резервные копии', icon: Archive, group: 'Управление' },
-  { path: 'users', name: 'Пользователи', icon: UsersRound, group: 'Управление' },
+  { path: 'ecology', name: 'Экология данных', icon: ChartNoAxesCombined, group: 'Хранение' },
+  { path: 'settings', name: 'Правила хранения', icon: Settings2, group: 'Хранение' },
+  { path: 'backups', name: 'Резервные копии', icon: Archive, group: 'Хранение' },
+  { path: 'audit', name: 'Журнал действий', icon: History, group: 'Администрирование' },
+  { path: 'users', name: 'Пользователи', icon: UsersRound, group: 'Администрирование' },
   { path: 'author', name: 'Об авторе', icon: ContactRound, group: 'Проект' },
 ] as const
 

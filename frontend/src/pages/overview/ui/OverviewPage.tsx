@@ -12,20 +12,18 @@ import './overview.css'
 function OverviewSummary({ data }: { data: Dashboard }) {
   const { report } = data
   return (
-    <section className="overview-summary" aria-label="Сводные показатели">
-      <article className="overview-signals pad">
-        <h2>Сигналы по переводам</h2>
-        <strong className="overview-total">{num(data.alerts)}</strong>
-        <div className="spread">
-          <span>
-            Подтверждено · <b>{num(data.confirmed)}</b>
-          </span>
-          <a href="#/signals">
-            Открыть сигналы <ArrowRight size={16} aria-hidden="true" />
-          </a>
-        </div>
-      </article>
-      <dl className="panel pad overview-ledger" aria-label="Данные для анализа">
+    <aside className="overview-context" aria-label="Сводные показатели">
+      <h2>Сигналы по переводам</h2>
+      <p className="overview-outcome">
+        <strong>{num(data.alerts)}</strong> всего
+      </p>
+      <p className="overview-confirmed">
+        Подтверждено · <b>{num(data.confirmed)}</b>
+      </p>
+      <a href="#/signals" className="overview-link">
+        Открыть сигналы <ArrowRight size={16} aria-hidden="true" />
+      </a>
+      <dl className="overview-ledger" aria-label="Данные для анализа">
         <div>
           <dt>
             <a href="#/catalog">Наборы в каталоге</a>
@@ -54,69 +52,67 @@ function OverviewSummary({ data }: { data: Dashboard }) {
           </dd>
         </div>
       </dl>
-    </section>
+    </aside>
   )
 }
 
-function RecentRuns({ data, error }: { data?: Run[]; error: unknown }) {
-  if (error) return <Notice error={error} />
-  if (!data) return <Loading>Загружаем последние запуски…</Loading>
+function RecentRuns({ data, error, retry }: { data?: Run[]; error: unknown; retry: () => void }) {
+  const runs = data?.slice(0, 5)
+  const maxSignals = Math.max(
+    0,
+    ...(runs ?? []).map((run) => (run.status === 'done' ? run.alert_count : 0)),
+  )
   return (
-    <section className="panel">
+    <section className="overview-runs">
       <div className="spread recent-heading">
         <h2>Последние запуски</h2>
-        <a href="#/runs" className="small">
-          Все запуски <ArrowRight size={15} />
+        <a href="#/runs" className="overview-link">
+          Все запуски <ArrowRight size={15} aria-hidden="true" />
         </a>
       </div>
-      {!data.length ? (
+      <Notice error={error} retry={retry} />
+      {!runs ? (
+        !error && <Loading>Загружаем последние запуски…</Loading>
+      ) : runs.length === 0 ? (
         <Empty title="Ещё нет запусков">
           <p>Анализ найдёт циклы, транзитные цепочки и связи по устройству или IP.</p>
         </Empty>
       ) : (
         <div className="table-scroll">
-          <table className="records recent" role="table" aria-label="Последние запуски">
-            <thead role="rowgroup">
-              <tr role="row">
-                <th scope="col" role="columnheader">
-                  Набор данных
-                </th>
-                <th scope="col" role="columnheader">
-                  Инициатор
-                </th>
-                <th scope="col" role="columnheader">
-                  Время запуска
-                </th>
-                <th scope="col" role="columnheader">
-                  Статус
-                </th>
-                <th scope="col" role="columnheader">
-                  Результат
-                </th>
+          <table className="recent" aria-label="Последние запуски">
+            <thead>
+              <tr>
+                <th scope="col">Набор и время запуска</th>
+                <th scope="col">Статус</th>
+                <th scope="col">Сигналы</th>
               </tr>
             </thead>
-            <tbody role="rowgroup">
-              {data.slice(0, 5).map((r) => (
-                <tr key={r.id} role="row">
-                  <td role="cell" className="record-wide">
-                    <a href={'#/catalog/' + r.version_id}>
-                      {r.name} · v{r.revision}
+            <tbody>
+              {runs.map((run) => (
+                <tr key={run.id}>
+                  <th scope="row">
+                    <a href={'#/catalog/' + run.version_id}>
+                      {run.name} · v{run.revision}
                     </a>
+                    <small>
+                      {date(run.created_at)} · {run.user}
+                    </small>
+                  </th>
+                  <td>
+                    <RunStatus status={run.status} />
                   </td>
-                  <td role="cell" data-label="Инициатор">
-                    {r.user}
-                  </td>
-                  <td role="cell" data-label="Время запуска">
-                    {date(r.created_at)}
-                  </td>
-                  <td role="cell" data-label="Статус">
-                    <RunStatus status={r.status} />
-                  </td>
-                  <td role="cell" data-label="Результат">
-                    {r.status === 'done' ? (
-                      <a href={'#/signals?run=' + r.id}>{signalCount(r.alert_count)}</a>
+                  <td>
+                    {run.status === 'done' ? (
+                      <a className="recent-outcome" href={'#/signals?run=' + run.id}>
+                        <span>{signalCount(run.alert_count)}</span>
+                        {maxSignals > 0 && (
+                          <span className="recent-scale" aria-hidden="true">
+                            <span style={{ width: (100 * run.alert_count) / maxSignals + '%' }} />
+                          </span>
+                        )}
+                      </a>
                     ) : (
-                      'Нет результата'
+                      <span className="muted small">Нет результата</span>
                     )}
                   </td>
                 </tr>
@@ -153,9 +149,13 @@ export default function OverviewPage({ user }: { user: User }) {
           </>
         ) : undefined
       }
-      summary={<OverviewSummary data={data} />}
+      summary={
+        <div className="overview-sheet">
+          <RecentRuns data={runs.data} error={runs.error} retry={() => void runs.refetch()} />
+          <OverviewSummary data={data} />
+        </div>
+      }
       error={error}
-      beforeCharts={<RecentRuns data={runs.data} error={runs.error} />}
     />
   )
 }

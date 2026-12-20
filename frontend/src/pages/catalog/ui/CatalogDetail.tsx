@@ -60,7 +60,7 @@ function Facts({ version }: { version: Version }) {
     },
   ]
   return (
-    <div className="stack catalog-metadata">
+    <div className="pad stack catalog-metadata">
       <div className="catalog-fact-groups">
         {groups.map(({ title, values }) => (
           <section className="catalog-fact-group" key={title}>
@@ -76,7 +76,10 @@ function Facts({ version }: { version: Version }) {
           </section>
         ))}
       </div>
-      <VersionIdentifiers version={version} />
+      <details className="catalog-code-details">
+        <summary>Идентификаторы</summary>
+        <VersionIdentifiers version={version} />
+      </details>
       {version.duplicate_of && (
         <p className="small">
           <VersionRef id={version.duplicate_of}>Открыть исходную версию дубликата</VersionRef>
@@ -371,55 +374,67 @@ export function CatalogDetail({ id, user }: { id: string; user: User }) {
       <Notice error={error} />
       {version && (
         <>
-          <section className="panel pad stack catalog-panel">
-            <div className="spread">
-              <div className="stack catalog-title">
-                <h2>{version.name}</h2>
-                <div className="row">
-                  <span className="tag info">Версия {num(version.revision)}</span>
-                  <span className="tag">{version.format.toUpperCase()}</span>
-                  <span className={archived ? 'tag warn' : 'tag good'}>
-                    {archived ? 'В архиве' : 'В работе'}
-                  </span>
+          <div
+            className={
+              quality ? 'catalog-detail-summary catalog-detail-with-quality' : 'catalog-detail-summary'
+            }
+          >
+            <section className="panel catalog-panel catalog-detail-card">
+              <div className="pad spread catalog-detail-header">
+                <div className="stack catalog-title">
+                  <h2>{version.name}</h2>
+                  <div className="row">
+                    <span className="tag info">Версия {num(version.revision)}</span>
+                    <span className="tag">{version.format.toUpperCase()}</span>
+                    <span className={archived ? 'tag warn' : 'tag good'}>
+                      {archived ? 'В архиве' : 'В работе'}
+                    </span>
+                  </div>
                 </div>
+                {editor && Boolean(quality?.valid) && <StartAnalysisLink version={id} />}
               </div>
-              {editor && Boolean(quality?.valid) && <StartAnalysisLink version={id} />}
-            </div>
-            <Facts version={version} />
-            {mayEdit && (
-              <div className="row catalog-version-actions">
-                <button type="button" disabled={savingFile} onClick={saveFile}>
-                  <Download size={16} aria-hidden="true" />
-                  {savingFile ? 'Загрузка…' : 'Скачать исходник'}
-                </button>
-                {editor && (
-                  <button type="button" onClick={() => open({ kind: 'metadata' })}>
-                    <Pencil size={16} aria-hidden="true" />
-                    Изменить метаданные
+              {mayEdit && (
+                <div className="pad row catalog-version-actions">
+                  <button type="button" disabled={savingFile} onClick={saveFile}>
+                    <Download size={16} aria-hidden="true" />
+                    {savingFile ? 'Загрузка…' : 'Скачать исходник'}
                   </button>
-                )}
-                {user.role === 'admin' && (
-                  <>
-                    <button type="button" onClick={() => open({ kind: 'archive' })}>
-                      {archived ? (
-                        <ArchiveRestore size={16} aria-hidden="true" />
-                      ) : (
-                        <Archive size={16} aria-hidden="true" />
-                      )}
-                      {archived ? 'Вернуть из архива' : 'Архивировать'}
+                  {editor && (
+                    <button type="button" onClick={() => open({ kind: 'metadata' })}>
+                      <Pencil size={16} aria-hidden="true" />
+                      Изменить метаданные
                     </button>
-                    {archived && (
-                      <button type="button" className="danger" onClick={() => open({ kind: 'delete' })}>
-                        <Trash2 size={16} aria-hidden="true" />
-                        Удалить
+                  )}
+                  {user.role === 'admin' && (
+                    <>
+                      <button type="button" onClick={() => open({ kind: 'archive' })}>
+                        {archived ? (
+                          <ArchiveRestore size={16} aria-hidden="true" />
+                        ) : (
+                          <Archive size={16} aria-hidden="true" />
+                        )}
+                        {archived ? 'Вернуть из архива' : 'Архивировать'}
                       </button>
-                    )}
-                  </>
-                )}
-              </div>
+                      {archived && (
+                        <button
+                          type="button"
+                          className="danger"
+                          onClick={() => open({ kind: 'delete' })}
+                        >
+                          <Trash2 size={16} aria-hidden="true" />
+                          Удалить
+                        </button>
+                      )}
+                    </>
+                  )}
+                </div>
+              )}
+              <Facts version={version} />
+            </section>
+            {quality && (
+              <Quality quality={quality} issues={currentData?.issues ?? version.issues ?? []} />
             )}
-          </section>
-          {quality && <Quality quality={quality} issues={currentData?.issues ?? version.issues ?? []} />}
+          </div>
           {!currentData && result.isFetching && <Loading>Загружаем переводы…</Loading>}
           {currentData && (
             <Transfers

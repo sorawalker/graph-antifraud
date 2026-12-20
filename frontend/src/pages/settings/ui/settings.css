@@ -2,63 +2,33 @@
   max-inline-size: 72rem;
 }
 
-.settings-fieldset,
-.settings-rule {
+.settings-fieldset {
   min-inline-size: 0;
   margin: 0;
   padding: 0;
   border: 0;
 }
 
-.settings-rules,
-.settings-rule,
+.settings-notes,
 .settings-parameters {
   display: grid;
   gap: var(--space-4);
-}
-
-.settings-rule {
-  position: relative;
-  padding-block-start: var(--space-3);
-  border-top: 1px solid var(--line);
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: end;
-}
-
-.settings-rule legend {
-  margin-block-end: var(--space-1);
-  padding-inline-end: var(--space-3);
-  color: var(--ink);
-  font-weight: 700;
-}
-
-.settings-rule small {
-  color: var(--muted);
-  font-size: 0.8125rem;
-  font-weight: 400;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
 }
 
 .settings-parameters {
   align-items: end;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
 }
 
-@media (min-width: 55rem) {
-  .settings-rule {
-    padding-inline-start: 12rem;
-    padding-block: var(--space-4);
-  }
-
-  .settings-rule legend {
-    position: absolute;
-    top: var(--space-4);
-    inset-inline-start: 0;
-    max-inline-size: 11rem;
-  }
+.settings-notes strong {
+  color: var(--ink);
 }
 
-@media (max-width: 30rem) {
-  .settings-rule {
-    grid-template-columns: minmax(0, 1fr);
+@container (width > 42rem) {
+  .settings-rules {
+    table-layout: fixed;
+  }
+  .settings-rules input {
+    max-width: 13rem;
   }
 }

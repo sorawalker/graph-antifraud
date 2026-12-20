@@ -45,9 +45,9 @@ function Investigation({ id, canEdit }: { id: string; canEdit: boolean }) {
   const disabled = busy || isFetching
   const chosen = selected ?? evidence[0]?.id ?? ''
   return (
-    <div className="stack">
-      <section className="panel pad signal-head stack" aria-label="Основание и статус сигнала">
-        <div className="spread">
+    <div className="panel signal-workspace">
+      <section className="signal-head" aria-label="Основание и статус сигнала">
+        <div className="signal-info">
           <div className="row">
             <h2>
               <RuleName rule={a.rule} />
@@ -57,30 +57,6 @@ function Investigation({ id, canEdit }: { id: string; canEdit: boolean }) {
               #{a.id.slice(0, 8)}
             </span>
           </div>
-          {canEdit && (
-            <div className="actions">
-              {a.status === 'new' && (
-                <button className="primary" disabled={disabled} onClick={() => decide('review')}>
-                  <ScanEye size={16} aria-hidden="true" />
-                  Взять на проверку
-                </button>
-              )}
-              {a.status === 'review' && (
-                <>
-                  <button disabled={disabled} onClick={() => decide('rejected')}>
-                    <X size={16} aria-hidden="true" />
-                    Отклонить
-                  </button>
-                  <button className="primary" disabled={disabled} onClick={() => decide('confirmed')}>
-                    <Check size={16} aria-hidden="true" />
-                    Подтвердить
-                  </button>
-                </>
-              )}
-            </div>
-          )}
-        </div>
-        <div className="signal-info">
           <p>{a.explanation}</p>
           <div className="row muted small">
             <a href={'#/catalog/' + a.version_id}>
@@ -91,12 +67,31 @@ function Investigation({ id, canEdit }: { id: string; canEdit: boolean }) {
               Все сигналы запуска <ArrowUpRight size={14} aria-hidden="true" />
             </a>
           </div>
-          {a.status === 'review' && canEdit && (
-            <small className="muted">
-              Решение сохранится в журнале. После подтверждения или отклонения статус изменить нельзя.
-            </small>
-          )}
         </div>
+        {canEdit && (a.status === 'new' || a.status === 'review') && (
+          <div className="signal-review">
+            {a.status === 'new' ? (
+              <button className="primary" disabled={disabled} onClick={() => decide('review')}>
+                <ScanEye size={16} aria-hidden="true" />
+                Взять на проверку
+              </button>
+            ) : (
+              <>
+                <div className="actions">
+                  <button disabled={disabled} onClick={() => decide('rejected')}>
+                    <X size={16} aria-hidden="true" />
+                    Отклонить
+                  </button>
+                  <button className="primary" disabled={disabled} onClick={() => decide('confirmed')}>
+                    <Check size={16} aria-hidden="true" />
+                    Подтвердить
+                  </button>
+                </div>
+                <small className="muted">Решение сохранится в журнале. Изменить его будет нельзя.</small>
+              </>
+            )}
+          </div>
+        )}
         <Notice
           error={problem}
           retry={() => {
@@ -114,7 +109,7 @@ function Investigation({ id, canEdit }: { id: string; canEdit: boolean }) {
           onSelect={select}
         />
       </Suspense>
-      <section className="panel" aria-labelledby="evidence-operations">
+      <section className="signal-operations" aria-labelledby="evidence-operations">
         <div className="spread evidence-heading">
           <div className="row">
             <h2 id="evidence-operations">Операции в сигнале</h2>
@@ -219,36 +214,31 @@ function Inbox({ run }: { run: string }) {
   const current = Math.min(page, last)
   const start = current * size
   return (
-    <section className="panel signal-inbox" aria-label="Очередь сигналов">
-      <div className="signal-inbox__header">
-        <div className="spread signal-inbox__title">
-          <h2 aria-live="polite">{data ? signalCount(filtered.length) : 'Список сигналов'}</h2>
-          <div className="row">
-            {run && (
-              <a href="#/signals" className="button compact">
-                Все запуски <X size={14} aria-hidden="true" />
-              </a>
-            )}
+    <section className="signal-inbox" aria-label="Очередь сигналов">
+      {data && data.length > 0 && (
+        <div className="signal-status-filters" role="group" aria-label="Статус сигнала">
+          {statusFilters.map((value) => (
             <button
-              className="icon-only"
-              title="Обновить список"
-              aria-label="Обновить список"
-              disabled={isFetching}
-              onClick={() => refetch()}
+              type="button"
+              key={value}
+              className="ghost compact"
+              aria-pressed={status === value}
+              onClick={() => {
+                filterStatus(value)
+                setPage(0)
+              }}
             >
-              <RefreshCw size={17} aria-hidden="true" />
+              {value ? statuses[value] : 'Все сигналы'}{' '}
+              <span>{num(value ? counts[value] : matches.length)}</span>
             </button>
-          </div>
+          ))}
         </div>
-        {run && data?.length ? (
-          <div className="row small muted">
-            Выбран запуск {date(data[0].created_at)} · {data[0].name} · v{data[0].revision}
-          </div>
-        ) : null}
+      )}
+      <div className="signal-inbox__header">
         <div className="signal-filters">
           <label>
             Поиск по сигналам
-            <span className="signal-search">
+            <span className="search-field">
               <Search size={16} aria-hidden="true" />
               <input
                 type="search"
@@ -279,26 +269,32 @@ function Inbox({ run }: { run: string }) {
             </Select>
           </label>
         </div>
-      </div>
-      {data && data.length > 0 && (
-        <div className="signal-status-filters" role="group" aria-label="Статус сигнала">
-          {statusFilters.map((value) => (
-            <button
-              type="button"
-              key={value}
-              className="ghost compact"
-              aria-pressed={status === value}
-              onClick={() => {
-                filterStatus(value)
-                setPage(0)
-              }}
-            >
-              {value ? statuses[value] : 'Все'}{' '}
-              <span>{num(value ? counts[value] : matches.length)}</span>
-            </button>
-          ))}
+        <div className="signal-inbox__tools">
+          <p aria-live="polite" className="muted small">
+            {data ? signalCount(filtered.length) : 'Список сигналов'}
+          </p>
+          {run && (
+            <a href="#/signals" className="button compact">
+              Все запуски <X size={14} aria-hidden="true" />
+            </a>
+          )}
+          <button
+            type="button"
+            className="icon-only"
+            title="Обновить список"
+            aria-label="Обновить список"
+            disabled={isFetching}
+            onClick={() => refetch()}
+          >
+            <RefreshCw size={17} aria-hidden="true" />
+          </button>
         </div>
-      )}
+        {run && data?.length ? (
+          <p className="small muted signal-inbox__run">
+            Запуск {date(data[0].created_at)} · {data[0].name} · v{data[0].revision}
+          </p>
+        ) : null}
+      </div>
       {error ? (
         <div className="pad">
           <Notice error={error} retry={() => refetch()} />

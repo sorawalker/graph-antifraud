@@ -42,7 +42,7 @@ export default function LoginPage({ onLogin }: { onLogin: (user: User) => void }
       <section className="entry">
         <header className="spread">
           <Brand />
-          <ThemeToggle compact />
+          <ThemeToggle />
         </header>
         <div className="login-box">
           <h1>{title}</h1>

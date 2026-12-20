@@ -110,11 +110,15 @@ describe('каталог', () => {
     server()
     render(<Catalog user={user} />)
     await screen.findByRole('link', { name: version.name })
-    const disclosure = screen.getByText('Сведения о версии', { selector: 'summary' })
-    expect(disclosure.parentElement?.hasAttribute('open')).toBe(false)
+    const trigger = screen.getByRole('button', { name: /Сведения о версии Проверка/ })
+    expect(screen.queryByRole('dialog')).toBeNull()
     fireEvent.change(screen.getByLabelText('Поиск'), { target: { value: version.sha256 } })
     expect(screen.getByRole('link', { name: version.name })).toBeTruthy()
-    expect(disclosure.parentElement?.textContent).toContain(version.sha256)
+    fireEvent.click(trigger)
+    const preview = screen.getByRole('dialog', { name: 'Сведения о версии' })
+    expect(preview.textContent).toContain(version.sha256)
+    fireEvent.click(within(preview).getByRole('button', { name: 'Закрыть' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
   })
 
   it('оставляет аудитору просмотр карточки и переводов', async () => {

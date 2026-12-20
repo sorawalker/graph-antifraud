@@ -22,9 +22,9 @@ const actions = {
 function EcologySummary({ data }: { data: Dashboard }) {
   const { report } = data
   return (
-    <section className="panel ecology-summary" aria-label="Экологические показатели">
+    <section className="ecology-summary" aria-labelledby="ecology-index">
       <div className="pad">
-        <h2>Экоиндекс</h2>
+        <h2 id="ecology-index">Экоиндекс</h2>
         <div className="ecology-score">
           {report.score === null ? (
             <strong className="ecology-unrated">Нет оценки</strong>
@@ -102,7 +102,7 @@ function Quality({ data: d }: { data: Dashboard }) {
     },
   ]
   return (
-    <section className="panel pad stack">
+    <section className="stack ecology-quality">
       <div className="spread">
         <h2>Состав индекса</h2>
         <a href="#/settings" className="small">
@@ -112,13 +112,15 @@ function Quality({ data: d }: { data: Dashboard }) {
       <div className="eco-groups">
         {groups.map((g) => (
           <div key={g.name}>
-            <div className="spread">
+            <div className="eco-factor">
               <h3>{g.name}</h3>
-              <span className="tag">Вес {g.weight} %</span>
+              <span className="small muted">Вес {g.weight} %</span>
             </div>
-            <strong>{pct(g.v)}</strong>
-            <div className="meter">
-              <div style={{ width: pctWidth(g.v) }} />
+            <div className="eco-ratio">
+              <strong>{pct(g.v)}</strong>
+              <div className="meter" aria-hidden="true">
+                <div style={{ width: pctWidth(g.v) }} />
+              </div>
             </div>
             <dl>
               {g.rows.map(([label, value]) => (
@@ -149,7 +151,7 @@ function Costs({ data: d }: { data: Dashboard }) {
     ['Неактивные данные', r.stale_cost],
   ]
   return (
-    <section className="panel">
+    <section className="ecology-section">
       <div className="pad">
         <h2>Хранение за месяц</h2>
         <p className="hint">
@@ -208,7 +210,7 @@ function Recommendations({ report: r }: { report: EcologyReport }) {
     ...r.delete_candidates.map((c) => ({ ...c, action: 'К удалению' })),
   ]
   return (
-    <section className="panel pad stack">
+    <section className="ecology-section pad stack">
       <h2>Рекомендации</h2>
       {!r.recommendations.length ? (
         <p className="muted">У текущих наборов нет выявленных проблем хранения или качества.</p>
@@ -297,17 +299,17 @@ export default function EcologyPage({ user }: { user: User }) {
       data={data}
       loading={isFetching}
       error={error}
-      summary={<EcologySummary data={data} />}
+      summary={
+        <div className="ecology-sheet">
+          <EcologySummary data={data} />
+          {data.report.objects > 0 && <Quality data={data} />}
+        </div>
+      }
       refresh={refresh}
       editable={user.role !== 'auditor'}
-      beforeCharts={
-        <>
-          <Quality data={data} />
-          <Recommendations report={data.report} />
-        </>
-      }
+      beforeCharts={<Costs data={data} />}
     >
-      <Costs data={data} />
+      <Recommendations report={data.report} />
     </DashboardReport>
   )
 }
