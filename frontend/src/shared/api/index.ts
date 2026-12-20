@@ -9,6 +9,7 @@ export {
   deleteVersion,
   downloadSource,
   generateSample,
+  getGetVersionDataQueryKey,
   getListVersionsQueryKey,
   importVersion,
   login,

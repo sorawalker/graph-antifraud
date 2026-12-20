@@ -1,4 +1,5 @@
 :root {
+  scrollbar-gutter: stable;
   --ink: #15213b;
   --muted: #52617b;
   --brand: #294bd6;

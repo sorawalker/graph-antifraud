@@ -17,6 +17,39 @@ async function login(page: Page, login = 'admin', register = false) {
   await expect(page.getByRole('heading', { name: 'Обзор', exact: true })).toBeVisible()
 }
 
+test('Повторный вход в раздел сохраняет данные до завершения фонового запроса', async ({ page }) => {
+  const author = { name: 'Первый Автор', group: 'ИД', university: 'Вуз', contact: 'https://example.org' }
+  await page.route('**/api/me', (route) =>
+    route.fulfill({ json: { id: 'one', role: 'analyst', login: 'test' } }),
+  )
+  await page.route('**/api/versions', (route) => route.fulfill({ json: [] }))
+  await page.route('**/api/author', (route) => route.fulfill({ json: author }))
+  await page.goto('/#/author')
+  const heading = page.getByRole('heading', { name: author.name })
+  await expect(heading).toBeVisible()
+  await link(page, 'Наборы данных').click()
+  await expect(page.getByLabel('Поиск', { exact: true })).toBeVisible()
+
+  let release!: () => void
+  const pending = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  await page.route('**/api/author', async (route) => {
+    await pending
+    await route.fulfill({ json: { ...author, name: 'Обновлённый Автор' } })
+  })
+  const request = page.waitForRequest('**/api/author')
+  await link(page, 'Об авторе').click()
+  await request
+  try {
+    expect(await heading.isVisible()).toBe(true)
+    await expect(page.locator('.skeleton')).toHaveCount(0)
+  } finally {
+    release()
+  }
+  await expect(page.getByRole('heading', { name: 'Обновлённый Автор' })).toBeVisible()
+})
+
 test('Анализ, решения, полный и инкрементальный снимки, контроль восстановления', async ({ page }) => {
   const errors: string[] = []
   page.on('pageerror', (e) => errors.push(e.message))

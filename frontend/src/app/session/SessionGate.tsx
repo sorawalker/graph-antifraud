@@ -11,7 +11,7 @@ function SessionQueries({ children }: { children: ReactNode }) {
       new QueryClient({
         defaultOptions: {
           queries: {
-            gcTime: 0,
+            gcTime: 5 * 60_000,
             retry: false,
             networkMode: 'always',
             refetchOnWindowFocus: false,

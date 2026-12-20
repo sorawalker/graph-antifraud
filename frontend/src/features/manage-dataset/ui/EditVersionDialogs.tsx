@@ -52,7 +52,7 @@ export function LifecycleDialog({
     if (!confirmed) return
     if (remove) {
       await deleteVersion(version.id, { confirm: confirmed })
-      invalidateVersions()
+      invalidateVersions(version.id)
       notify('Версия удалена')
       onRemoved()
     } else {
