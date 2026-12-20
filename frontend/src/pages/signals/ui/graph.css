@@ -132,9 +132,18 @@
 }
 
 .evidence-graph__operation select {
-  max-width: 100%;
-  width: 100%;
-  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+}
+@container (min-width: 56rem) {
+  .evidence-graph__operation {
+    display: grid;
+    grid-template-columns: minmax(24rem, 2fr) 3fr;
+    align-items: center;
+    gap: var(--space-6);
+  }
+  .evidence-graph__operation .evidence-graph__help {
+    margin: 0;
+  }
 }
 
 .evidence-graph__empty {

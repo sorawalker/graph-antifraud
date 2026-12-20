@@ -99,7 +99,8 @@ select.chart-choice {
   font-size: 0.8125rem;
   font-weight: 650;
   min-height: 36px;
-  padding: 6px var(--space-2);
+  padding-block: 6px;
+  padding-inline-start: var(--space-2);
 }
 .chart-caption {
   margin-top: var(--space-3);
